@@ -1,5 +1,5 @@
 extends Node
-## Versioned, atomic JSON save/load persistence manager.
+## Versioned, atomic JSON save/load persistence manager (Windows-safe swap).
 
 const SAVE_VERSION: int = 1
 const SAVE_DIR: String = "user://saves"
@@ -37,6 +37,7 @@ func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}
 	var json_text := JSON.stringify(payload, "  ")
 	var final_path := get_save_path(slot_name)
 	var tmp_path := final_path + ".tmp"
+	var bak_path := final_path + ".bak"
 
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
@@ -46,18 +47,35 @@ func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}
 	file.flush()
 	file.close()
 
-	# Verify JSON integrity before swapping over existing save
-	var verify := JSON.parse_string(FileAccess.get_file_as_string(tmp_path))
+	# Verify JSON integrity before replacing existing save
+	var verify: Variant = JSON.parse_string(FileAccess.get_file_as_string(tmp_path))
 	if not (verify is Dictionary):
 		save_error.emit("Save integrity verification failed.")
 		return false
 
 	var tmp_abs := ProjectSettings.globalize_path(tmp_path)
 	var final_abs := ProjectSettings.globalize_path(final_path)
+	var bak_abs := ProjectSettings.globalize_path(bak_path)
+
+	# Windows-safe replacement: move existing save to .bak, rename .tmp -> final, then remove .bak
+	var had_existing := FileAccess.file_exists(final_path)
+	if had_existing:
+		if FileAccess.file_exists(bak_path):
+			DirAccess.remove_absolute(bak_abs)
+		var bak_err := DirAccess.rename_absolute(final_abs, bak_abs)
+		if bak_err != OK:
+			save_error.emit("Failed backing up existing save (code %d)." % bak_err)
+			return false
+
 	var rename_err := DirAccess.rename_absolute(tmp_abs, final_abs)
 	if rename_err != OK:
+		if had_existing and FileAccess.file_exists(bak_path):
+			DirAccess.rename_absolute(bak_abs, final_abs)
 		save_error.emit("Failed atomic rename for save file (code %d)." % rename_err)
 		return false
+
+	if had_existing and FileAccess.file_exists(bak_path):
+		DirAccess.remove_absolute(bak_abs)
 
 	game_saved.emit(slot_name)
 	return true
@@ -70,12 +88,12 @@ func load_game(slot_name: String = DEFAULT_SLOT) -> Dictionary:
 		return {}
 
 	var raw_text := FileAccess.get_file_as_string(path)
-	var parsed = JSON.parse_string(raw_text)
+	var parsed: Variant = JSON.parse_string(raw_text)
 	if not (parsed is Dictionary):
 		save_error.emit("Corrupted JSON in save slot '%s'." % slot_name)
 		return {}
 
-	var data: Dictionary = _migrate_save(parsed)
+	var data: Dictionary = _migrate_save(parsed as Dictionary)
 
 	if data.has("game") and data["game"] is Dictionary:
 		GameManager.deserialize(data["game"])
@@ -98,6 +116,5 @@ func delete_save(slot_name: String = DEFAULT_SLOT) -> bool:
 func _migrate_save(data: Dictionary) -> Dictionary:
 	var version := int(data.get("save_version", 1))
 	if version < SAVE_VERSION:
-		# Future schema migrations go here.
 		data["save_version"] = SAVE_VERSION
 	return data

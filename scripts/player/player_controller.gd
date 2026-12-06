@@ -1,0 +1,99 @@
+class_name PlayerController
+extends CharacterBody2D
+## 8-directional smooth isometric player controller with sprint, noise emission,
+## directional sprite visuals, and pixel-snapped follow camera.
+
+@export_group("Movement")
+@export var walk_speed: float = 115.0
+@export var sprint_speed: float = 175.0
+@export var acceleration: float = 1100.0
+@export var friction: float = 1250.0
+@export_range(0.5, 1.0, 0.01) var iso_y_scale: float = 0.82
+
+@export_group("Noise")
+@export var sprint_noise_radius: float = 210.0
+@export var sprint_noise_interval: float = 0.45
+
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var camera: Camera2D = $Camera2D
+@onready var interaction: PlayerInteraction = $InteractionArea
+
+var facing_direction: Vector2 = Vector2.DOWN
+var is_sprinting: bool = false
+
+var _walk_bob_time: float = 0.0
+var _sprint_noise_timer: float = 0.0
+var _base_sprite_offset: Vector2 = Vector2(0, -40)
+
+
+func _ready() -> void:
+	add_to_group("player")
+	GameManager.active_player = self
+	if sprite != null:
+		_base_sprite_offset = sprite.offset
+
+
+func _physics_process(delta: float) -> void:
+	if not GameManager.is_gameplay_active():
+		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+		move_and_slide()
+		return
+
+	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	is_sprinting = Input.is_action_pressed("sprint") and input_vec.length() > 0.1
+
+	var target_speed := sprint_speed if is_sprinting else walk_speed
+	if InventoryManager.is_overencumbered():
+		target_speed *= 0.65
+		is_sprinting = false
+
+	if input_vec.length() > 0.05:
+		var iso_dir := Vector2(input_vec.x, input_vec.y * iso_y_scale).normalized()
+		var target_velocity := iso_dir * target_speed
+		velocity = velocity.move_toward(target_velocity, acceleration * delta)
+		facing_direction = iso_dir
+	else:
+		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+
+	move_and_slide()
+	_update_visuals(delta)
+	_update_sprint_noise(delta)
+
+
+func set_camera_bounds(bounds: Rect2i) -> void:
+	if camera == null:
+		return
+	camera.limit_left = bounds.position.x
+	camera.limit_top = bounds.position.y
+	camera.limit_right = bounds.position.x + bounds.size.x
+	camera.limit_bottom = bounds.position.y + bounds.size.y
+
+
+func _update_visuals(delta: float) -> void:
+	if sprite == null:
+		return
+
+	if absf(facing_direction.x) > 0.15:
+		sprite.flip_h = facing_direction.x < 0.0
+
+	var speed_ratio := velocity.length() / maxf(walk_speed, 1.0)
+	if speed_ratio > 0.12:
+		var bob_rate := 13.0 if is_sprinting else 9.0
+		_walk_bob_time += delta * bob_rate
+		var bob_y := absf(sin(_walk_bob_time)) * (-3.5 if is_sprinting else -2.2)
+		sprite.offset = _base_sprite_offset + Vector2(0.0, roundf(bob_y))
+		sprite.rotation_degrees = sin(_walk_bob_time) * (3.2 if is_sprinting else 1.8)
+	else:
+		_walk_bob_time = 0.0
+		sprite.offset = _base_sprite_offset
+		sprite.rotation_degrees = lerpf(sprite.rotation_degrees, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+
+
+func _update_sprint_noise(delta: float) -> void:
+	if is_sprinting and velocity.length() > walk_speed * 0.8:
+		_sprint_noise_timer -= delta
+		if _sprint_noise_timer <= 0.0:
+			_sprint_noise_timer = sprint_noise_interval
+			GameManager.emit_noise(global_position, sprint_noise_radius, "player_sprint")
+	else:
+		_sprint_noise_timer = 0.0

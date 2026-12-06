@@ -1,0 +1,136 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
+[ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://scenes/world/abandoned_house.tscn" id="3_house"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/tree.tscn" id="4_tree"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/loot_container.tscn" id="5_crate"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/zombie.tscn" id="7_zombie"]
+[ext_resource type="Resource" path="res://resources/loot_tables/greenfield_house_crate.tres" id="8_loot_house"]
+[ext_resource type="Resource" path="res://resources/loot_tables/greenfield_outdoor_crate.tres" id="9_loot_out"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
+size = Vector2(1320, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_v"]
+size = Vector2(24, 800)
+
+[node name="GreenfieldVillage" type="Node2D"]
+script = ExtResource("1_world")
+
+[node name="WorldBounds" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="NorthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, -396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="SouthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, 396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="WestBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(-648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="EastBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="GroundLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -10
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="RoadLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -9
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="YSortEntities" type="Node2D" parent="NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Buildings" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="AbandonedHouse" parent="NavigationRegion2D/YSortEntities/Buildings" instance=ExtResource("3_house")]
+position = Vector2(0, -10)
+
+[node name="Resources" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="PineTree01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(-240, -105)
+
+[node name="PineTree02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(-310, 42)
+
+[node name="PineTree03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(235, -115)
+
+[node name="PineTree04" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(320, 26)
+
+[node name="PineTree05" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(-95, 255)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree01" index="2"]
+entity_id = "greenfield_tree_01"
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree02" index="2"]
+entity_id = "greenfield_tree_02"
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree03" index="2"]
+entity_id = "greenfield_tree_03"
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree04" index="2"]
+entity_id = "greenfield_tree_04"
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree05" index="2"]
+entity_id = "greenfield_tree_05"
+
+[node name="IndoorCrate01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("5_crate")]
+position = Vector2(-62, -74)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/IndoorCrate01" index="2"]
+entity_id = "greenfield_house_crate_01"
+loot_table = ExtResource("8_loot_house")
+container_label = "House Supply Crate"
+
+[node name="OutdoorCrate01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("5_crate")]
+position = Vector2(156, -16)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate01" index="2"]
+entity_id = "greenfield_outdoor_crate_01"
+loot_table = ExtResource("9_loot_out")
+container_label = "Porch Crate"
+
+[node name="OutdoorCrate02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("5_crate")]
+position = Vector2(-168, 178)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate02" index="2"]
+entity_id = "greenfield_outdoor_crate_02"
+loot_table = ExtResource("9_loot_out")
+container_label = "Roadside Crate"
+
+[node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Walker01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("7_zombie")]
+position = Vector2(250, 152)
+
+[node name="Player" parent="NavigationRegion2D/YSortEntities" instance=ExtResource("6_player")]
+position = Vector2(0, 56)
+
+[editable path="NavigationRegion2D/YSortEntities/Resources/PineTree01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PineTree02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PineTree03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PineTree04"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PineTree05"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/IndoorCrate01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate02"]

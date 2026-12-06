@@ -43,7 +43,7 @@ flowchart LR
 
 ## Detailed Milestone Breakdown
 
-### Phase 0 — Foundation & Visual Identity *(Current)*
+### Phase 0 — Foundation & Visual Identity *(Completed)*
 - [x] Establish visual identity ("Overgrown Twilight" 32-bit pixel palette, concept boards, geometry/pivot spec)
 - [x] Create Godot 4 project configuration (`project.godot`: Compatibility renderer, `1280×720`, Nearest filtering, pixel snapping, 8 physics layers, full GDD InputMap)
 - [x] Scaffold full modular directory structure (`assets/`, `scenes/`, `scripts/`, `resources/`, `docs/`)
@@ -57,19 +57,19 @@ flowchart LR
 
 ---
 
-### Milestone 1 (Sprint 1) — Greenfield Village Playable Prototype *(Week 1)*
-- [ ] Build `TileSet` resource from `greenfield_ground_tiles.png` (`64×32` isometric 2:1)
-- [ ] Build `greenfield_village.tscn` with cracked asphalt road, grass, **1 enterable abandoned house** (roof fade trigger + openable door), **5 trees**, **3 loot containers**, and **1 Walker zombie**
-- [ ] Implement `player.tscn` + `player_controller.gd` (8-dir movement, sprint, facing states, Y-sorted foot pivot)
-- [ ] Add pixel-snapped smooth `Camera2D`
-- [ ] Implement `player_interaction.gd` + floating `[E]` prompt
-- [ ] Implement `NavigationRegion2D` + basic zombie sight detection & chasing
+### Milestone 1 (Sprint 1) — Greenfield Village Playable Prototype *(Completed)*
+- [x] Build `TileSet` resource from `greenfield_ground_tiles.png` (`64×32` isometric 2:1)
+- [x] Build `greenfield_village.tscn` with cracked asphalt road, grass, **1 enterable abandoned house** (roof fade trigger + openable door), **5 trees**, **3 loot containers**, and **1 Walker zombie**
+- [x] Implement `player.tscn` + `player_controller.gd` (8-dir movement, sprint, facing states, Y-sorted foot pivot)
+- [x] Add pixel-snapped smooth `Camera2D`
+- [x] Implement `player_interaction.gd` + floating `[E]` prompt
+- [x] Implement `NavigationRegion2D` + basic zombie sight detection & chasing
 
 **Deliverable:** Walk around Greenfield Village, enter/exit the abandoned house with crisp Y-sorting, interact with objects, and get chased by a zombie.
 
 ---
 
-### Milestone 2 — World Interaction, Gathering & Inventory *(Week 2)*
+### Milestone 2 — World Interaction, Gathering & Inventory *(Next)*
 - [ ] Implement timed gathering on trees (`Wood`/`Fiber`) & rocks (`Stone`) with progress ring, hit-shake, and depletion + navmesh rebake
 - [ ] Implement `LootContainer` rolling `LootTable` resources on first search
 - [ ] Build `inventory_ui.tscn` (20 slots, weight bar, category filters, stack/split/drop/equip/use, 6-slot Quickbar)

@@ -20,14 +20,15 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Phase 0 Complete
+## Current Status — Milestone 1 (Sprint 1) Complete
 
-- Godot 4 project configured (`1280×720`, Nearest texture filtering, pixel snapping, 8 physics layers, full GDD InputMap)
-- Modular directory architecture (`assets/`, `scenes/`, `scripts/`, `resources/`, `docs/`)
-- 21 cohesive 32-bit pixel-art starter assets (isometric tileset, survivor, walker, props, 12 item icons)
-- 7 data-driven `Resource` classes & 22 starter `.tres` definitions (items, recipes, enemy, loot tables, structures)
-- 5 core Autoload singletons (`GameManager`, `InventoryManager`, `TimeManager`, `SaveManager`, `AudioManager`)
-- Bootable Phase 0 verification scene (`scenes/main/main.tscn`)
+- **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
+- **Milestone 1 (Greenfield Village Prototype):**
+  - `64×32` isometric 2:1 `TileSet` & `TileMapLayer` village terrain (overgrown grass, forest moss, dirt path, cracked asphalt road)
+  - 1 enterable Abandoned House (Y-sorted walls, openable `[E]` front door with live navmesh rebake, smooth roof fade interior trigger)
+  - 5 Y-sorted pine trees & 3 searchable `LootTable`-backed supply crates (1 indoors, 2 outdoors)
+  - Smooth 8-directional `PlayerController` with sprint noise emission, pixel-snapped `Camera2D`, and floating `[E]` interaction prompt
+  - Patrolling Walker zombie with `ZombieAI` FSM, wall-occluded `RayCast2D` line-of-sight, noise investigation, `NavigationAgent2D` pathfinding, and `F3` debug overlay
 
 ## Getting Started
 
