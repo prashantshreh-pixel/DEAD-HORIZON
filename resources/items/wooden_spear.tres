@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/wooden_spear.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "wooden_spear"
+display_name = "Wooden Spear"
+description = "Sharpened wooden shaft bound with stone and fiber. Keeps walkers at arm's length."
+max_stack = 1
+weight = 2.2
+category = "Weapon"
+equip_slot = "MainHand"
+melee_damage = 22.0
+attack_range = 64.0
+attack_stamina_cost = 12.0
+max_durability = 35

@@ -1,0 +1,319 @@
+extends Node
+## Slot + weight inventory, equipment slots, quickbar links, and Item/Recipe registries.
+
+const DEFAULT_SLOT_COUNT: int = 20
+const QUICKBAR_SIZE: int = 6
+const BASE_MAX_WEIGHT: float = 35.0
+const ITEMS_DIR: String = "res://resources/items"
+const RECIPES_DIR: String = "res://resources/recipes"
+
+const EQUIPMENT_SLOTS: Array[String] = [
+	"MainHand",
+	"Secondary",
+	"Head",
+	"Body",
+	"Backpack",
+]
+
+signal inventory_changed()
+signal equipment_changed(slot_name: String)
+signal weight_changed(current_weight: float, max_weight: float)
+signal item_added(item_id: String, quantity: int)
+signal item_removed(item_id: String, quantity: int)
+
+## Loaded from res://resources/items/*.tres -> { item_id: ItemData }
+var item_registry: Dictionary = {}
+## Loaded from res://resources/recipes/*.tres -> { recipe_id: CraftingRecipe }
+var recipe_registry: Dictionary = {}
+
+## Array of Dictionaries: {} if empty, else { "item_id": String, "quantity": int, "durability": int }
+var slots: Array[Dictionary] = []
+## { equip_slot_name: Dictionary (same format as a slot, or {} if empty) }
+var equipment: Dictionary = {}
+## Indices into `slots` bound to hotkeys 1..6
+var quickbar_indices: Array[int] = [0, 1, 2, 3, 4, 5]
+
+
+func _ready() -> void:
+	_load_registries()
+	reset_inventory()
+
+
+func _load_registries() -> void:
+	item_registry.clear()
+	recipe_registry.clear()
+
+	for res in _load_resources_in_dir(ITEMS_DIR):
+		if res is ItemData and not res.item_id.is_empty():
+			item_registry[res.item_id] = res
+
+	for res in _load_resources_in_dir(RECIPES_DIR):
+		if res is CraftingRecipe and not res.recipe_id.is_empty():
+			recipe_registry[res.recipe_id] = res
+
+
+func _load_resources_in_dir(dir_path: String) -> Array[Resource]:
+	var loaded: Array[Resource] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return loaded
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while not file_name.is_empty():
+		if not dir.current_is_dir():
+			var clean_name := file_name.trim_suffix(".remap")
+			if clean_name.ends_with(".tres") or clean_name.ends_with(".res"):
+				var full_path := dir_path.path_join(clean_name)
+				var res := ResourceLoader.load(full_path)
+				if res != null:
+					loaded.append(res)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	return loaded
+
+
+func reset_inventory() -> void:
+	slots.clear()
+	for _i in range(DEFAULT_SLOT_COUNT):
+		slots.append({})
+	equipment.clear()
+	for eq_name in EQUIPMENT_SLOTS:
+		equipment[eq_name] = {}
+	quickbar_indices = [0, 1, 2, 3, 4, 5]
+	_emit_all_changed()
+
+
+func get_item_data(item_id: String) -> ItemData:
+	return item_registry.get(item_id, null) as ItemData
+
+
+func get_all_recipes() -> Array[CraftingRecipe]:
+	var list: Array[CraftingRecipe] = []
+	for recipe in recipe_registry.values():
+		list.append(recipe as CraftingRecipe)
+	return list
+
+
+func get_max_weight() -> float:
+	var bonus: float = 0.0
+	var backpack: Dictionary = equipment.get("Backpack", {})
+	if not backpack.is_empty():
+		var data := get_item_data(str(backpack.get("item_id", "")))
+		if data != null:
+			bonus += data.carry_weight_bonus
+	return BASE_MAX_WEIGHT + bonus
+
+
+func get_current_weight() -> float:
+	var total: float = 0.0
+	for slot in slots:
+		if slot.is_empty():
+			continue
+		var data := get_item_data(str(slot.get("item_id", "")))
+		if data != null:
+			total += data.weight * int(slot.get("quantity", 0))
+	for eq_slot in equipment.values():
+		if eq_slot is Dictionary and not eq_slot.is_empty():
+			var data := get_item_data(str(eq_slot.get("item_id", "")))
+			if data != null:
+				total += data.weight * int(eq_slot.get("quantity", 1))
+	return snappedf(total, 0.01)
+
+
+func is_overencumbered() -> bool:
+	return get_current_weight() > get_max_weight()
+
+
+## Returns the leftover quantity that could not fit (0 means all added).
+func add_item(item_id: String, quantity: int = 1, durability: int = -1) -> int:
+	var data := get_item_data(item_id)
+	if data == null or quantity <= 0:
+		return quantity
+
+	var remaining := quantity
+	var stackable := data.is_stackable()
+
+	# 1. Fill existing stacks first
+	if stackable:
+		for i in range(slots.size()):
+			if remaining <= 0:
+				break
+			var slot := slots[i]
+			if not slot.is_empty() and slot.get("item_id") == item_id:
+				var space := data.max_stack - int(slot.get("quantity", 0))
+				if space > 0:
+					var to_add := mini(space, remaining)
+					slot["quantity"] = int(slot["quantity"]) + to_add
+					remaining -= to_add
+
+	# 2. Place remaining into empty slots
+	for i in range(slots.size()):
+		if remaining <= 0:
+			break
+		if slots[i].is_empty():
+			var to_add := mini(data.max_stack, remaining) if stackable else 1
+			var item_dur := durability if durability >= 0 else data.max_durability
+			slots[i] = {
+				"item_id": item_id,
+				"quantity": to_add,
+				"durability": item_dur,
+			}
+			remaining -= to_add
+
+	var added := quantity - remaining
+	if added > 0:
+		item_added.emit(item_id, added)
+		_emit_all_changed()
+	return remaining
+
+
+func count_item(item_id: String) -> int:
+	var total := 0
+	for slot in slots:
+		if not slot.is_empty() and slot.get("item_id") == item_id:
+			total += int(slot.get("quantity", 0))
+	return total
+
+
+func has_item(item_id: String, quantity: int = 1) -> bool:
+	return count_item(item_id) >= quantity
+
+
+func remove_item(item_id: String, quantity: int = 1) -> bool:
+	if quantity <= 0 or not has_item(item_id, quantity):
+		return false
+
+	var remaining := quantity
+	for i in range(slots.size() - 1, -1, -1):
+		if remaining <= 0:
+			break
+		var slot := slots[i]
+		if not slot.is_empty() and slot.get("item_id") == item_id:
+			var qty := int(slot.get("quantity", 0))
+			if qty <= remaining:
+				remaining -= qty
+				slots[i] = {}
+			else:
+				slot["quantity"] = qty - remaining
+				remaining = 0
+
+	item_removed.emit(item_id, quantity)
+	_emit_all_changed()
+	return true
+
+
+func split_slot(slot_idx: int, split_qty: int = -1) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot := slots[slot_idx]
+	if slot.is_empty():
+		return false
+	var qty := int(slot.get("quantity", 0))
+	if qty <= 1:
+		return false
+
+	var empty_idx := _find_first_empty_slot()
+	if empty_idx == -1:
+		return false
+
+	var move_qty := split_qty if split_qty > 0 and split_qty < qty else int(qty / 2)
+	slot["quantity"] = qty - move_qty
+	slots[empty_idx] = {
+		"item_id": slot["item_id"],
+		"quantity": move_qty,
+		"durability": int(slot.get("durability", 0)),
+	}
+	_emit_all_changed()
+	return true
+
+
+func clear_slot(slot_idx: int) -> Dictionary:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return {}
+	var removed := slots[slot_idx].duplicate()
+	slots[slot_idx] = {}
+	if not removed.is_empty():
+		item_removed.emit(str(removed.get("item_id", "")), int(removed.get("quantity", 0)))
+		_emit_all_changed()
+	return removed
+
+
+func equip_from_slot(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot := slots[slot_idx]
+	if slot.is_empty():
+		return false
+	var data := get_item_data(str(slot.get("item_id", "")))
+	if data == null or not data.is_equippable():
+		return false
+
+	var target_eq := data.equip_slot
+	var previous: Dictionary = equipment.get(target_eq, {}).duplicate()
+	equipment[target_eq] = slot.duplicate()
+	slots[slot_idx] = previous
+	equipment_changed.emit(target_eq)
+	_emit_all_changed()
+	return true
+
+
+func unequip_slot(eq_slot_name: String) -> bool:
+	if not equipment.has(eq_slot_name):
+		return false
+	var eq: Dictionary = equipment[eq_slot_name]
+	if eq.is_empty():
+		return false
+	var empty_idx := _find_first_empty_slot()
+	if empty_idx == -1:
+		return false
+	slots[empty_idx] = eq.duplicate()
+	equipment[eq_slot_name] = {}
+	equipment_changed.emit(eq_slot_name)
+	_emit_all_changed()
+	return true
+
+
+func get_equipped_item_data(eq_slot_name: String) -> ItemData:
+	var eq: Dictionary = equipment.get(eq_slot_name, {})
+	if eq.is_empty():
+		return null
+	return get_item_data(str(eq.get("item_id", "")))
+
+
+func _find_first_empty_slot() -> int:
+	for i in range(slots.size()):
+		if slots[i].is_empty():
+			return i
+	return -1
+
+
+func _emit_all_changed() -> void:
+	inventory_changed.emit()
+	weight_changed.emit(get_current_weight(), get_max_weight())
+
+
+func serialize() -> Dictionary:
+	return {
+		"slots": slots.duplicate(true),
+		"equipment": equipment.duplicate(true),
+		"quickbar_indices": quickbar_indices.duplicate(),
+	}
+
+
+func deserialize(data: Dictionary) -> void:
+	reset_inventory()
+	var raw_slots = data.get("slots", [])
+	if raw_slots is Array:
+		for i in range(mini(raw_slots.size(), slots.size())):
+			if raw_slots[i] is Dictionary:
+				slots[i] = raw_slots[i].duplicate(true)
+	var raw_eq = data.get("equipment", {})
+	if raw_eq is Dictionary:
+		for eq_name in EQUIPMENT_SLOTS:
+			if raw_eq.has(eq_name) and raw_eq[eq_name] is Dictionary:
+				equipment[eq_name] = raw_eq[eq_name].duplicate(true)
+	var raw_qb = data.get("quickbar_indices", [])
+	if raw_qb is Array and raw_qb.size() == QUICKBAR_SIZE:
+		for i in range(QUICKBAR_SIZE):
+			quickbar_indices[i] = int(raw_qb[i])
+	_emit_all_changed()

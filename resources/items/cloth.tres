@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/cloth.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "cloth"
+display_name = "Cloth"
+description = "Salvaged fabric scraps from abandoned clothing. Used to craft bandages and filters."
+max_stack = 20
+weight = 0.3
+category = "Material"

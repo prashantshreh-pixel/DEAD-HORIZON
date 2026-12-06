@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/improvised_axe.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "improvised_axe"
+display_name = "Improvised Axe"
+description = "Heavy scrap-metal blade lashed to a wooden haft. Effective against both timber and infected."
+max_stack = 1
+weight = 3.0
+category = "Tool"
+equip_slot = "MainHand"
+melee_damage = 30.0
+attack_range = 50.0
+attack_stamina_cost = 16.0
+max_durability = 50
+gather_bonus_wood = 1.6

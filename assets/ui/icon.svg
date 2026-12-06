@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="18" fill="#161A1D"/>
+  <rect x="6" y="6" width="116" height="116" rx="14" fill="none" stroke="#364147" stroke-width="4"/>
+  <!-- Sunset Horizon -->
+  <path d="M20 76 L108 76" stroke="#C98842" stroke-width="4"/>
+  <path d="M40 74 A24 24 0 0 1 88 74 Z" fill="#C98842"/>
+  <path d="M48 74 A16 16 0 0 1 80 74 Z" fill="#E2DDD3" opacity="0.35"/>
+  <!-- Isometric Pine Silhouettes -->
+  <polygon points="34,76 22,76 28,54" fill="#2A3D2C"/>
+  <polygon points="44,76 30,76 37,48" fill="#496541"/>
+  <polygon points="104,76 90,76 97,50" fill="#2A3D2C"/>
+  <polygon points="94,76 82,76 88,58" fill="#496541"/>
+  <!-- Isometric Ground Diamond -->
+  <polygon points="64,82 104,98 64,114 24,98" fill="#2A3D2C" stroke="#496541" stroke-width="2"/>
+  <path d="M52 94 L64 98 L76 94" fill="none" stroke="#8A452A" stroke-width="3"/>
+  <!-- DH Monogram -->
+  <text x="64" y="39" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" fill="#E2DDD3" letter-spacing="3">DH</text>
+</svg>

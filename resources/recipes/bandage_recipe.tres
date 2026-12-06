@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/crafting_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/resources/item_requirement.gd" id="2_req"]
+[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="3_result"]
+[ext_resource type="Resource" path="res://resources/items/cloth.tres" id="4_ing_cloth"]
+
+[sub_resource type="Resource" id="Resource_req_1"]
+script = ExtResource("2_req")
+item = ExtResource("4_ing_cloth")
+quantity = 2
+
+[resource]
+script = ExtResource("1_recipe")
+recipe_id = "bandage_recipe"
+display_name = "Bandage"
+description = "Wrap cloth into a clean medical dressing."
+result_item = ExtResource("3_result")
+result_quantity = 1
+ingredients = Array[ExtResource("2_req")]([SubResource("Resource_req_1")])
+required_station = "None"
+crafting_time = 1.0

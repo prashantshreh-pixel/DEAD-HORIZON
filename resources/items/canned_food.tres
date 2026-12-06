@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/canned_food.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "canned_food"
+display_name = "Canned Food"
+description = "Pre-outbreak tin of stew. Heavy, but still safe to eat."
+max_stack = 6
+weight = 0.8
+category = "Food"
+is_consumable = true
+hunger_restore = 35.0
+health_restore = 5.0
