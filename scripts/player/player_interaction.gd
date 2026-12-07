@@ -45,6 +45,10 @@ func get_current_target() -> Interactable:
 	return _current_target
 
 
+func is_gathering() -> bool:
+	return _is_holding_gather
+
+
 func _process_hold_gather(delta: float) -> void:
 	var actor := get_parent()
 	var is_moving := false
@@ -78,6 +82,8 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _on_area_exited(area: Area2D) -> void:
+	if not is_inside_tree():
+		return
 	if area is Interactable:
 		_candidates.erase(area as Interactable)
 		_refresh_nearest_target()

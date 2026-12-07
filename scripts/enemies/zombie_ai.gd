@@ -1,8 +1,6 @@
 class_name ZombieAI
 extends Node
-## Finite State Machine for DEAD HORIZON zombies.
-## Sprint 1 runs IDLE / SUSPICIOUS / CHASING / RETURNING with sight + noise sensing
-## and NavigationAgent2D pathfinding; Milestone 4 activates full ATTACKING combat.
+## 6-state Finite State Machine for DEAD HORIZON zombies (Walker, Runner, Brute, Crawler).
 
 enum State {
 	IDLE,
@@ -14,6 +12,7 @@ enum State {
 }
 
 signal state_changed(new_state: State)
+signal attack_performed(target: Node2D)
 
 var current_state: State = State.IDLE
 var home_position: Vector2 = Vector2.ZERO
@@ -30,6 +29,7 @@ var _wander_target: Vector2 = Vector2.ZERO
 var _lost_sight_timer: float = 0.0
 var _investigate_timer: float = 0.0
 var _repath_timer: float = 0.0
+var _attack_cooldown_timer: float = 0.0
 
 
 func setup(controller: CharacterBody2D, data: EnemyData, nav_agent: NavigationAgent2D, los_ray: RayCast2D) -> void:
@@ -63,13 +63,17 @@ func get_state_name() -> String:
 func get_effective_sight_range() -> float:
 	var base_range := _enemy_data.sight_range if _enemy_data != null else 220.0
 	if TimeManager.is_night() and _enemy_data != null:
-		return base_range * _enemy_data.night_detection_multiplier
+		base_range *= _enemy_data.night_detection_multiplier
+	if GameManager.current_weather == "Fog":
+		base_range *= 0.72
 	return base_range
 
 
 func tick(delta: float) -> Vector2:
 	if _controller == null or _enemy_data == null:
 		return Vector2.ZERO
+
+	_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
 
 	var player := GameManager.active_player
 	var can_see := _can_see_player(player)
@@ -78,7 +82,7 @@ func tick(delta: float) -> Vector2:
 		tracked_player = player
 		target_position = player.global_position
 		_lost_sight_timer = 0.0
-		if current_state != State.CHASING:
+		if current_state != State.CHASING and current_state != State.ATTACKING:
 			_set_state(State.CHASING)
 			GameManager.notify("A %s spotted you!" % _enemy_data.display_name, "warning")
 
@@ -89,6 +93,8 @@ func tick(delta: float) -> Vector2:
 			return _tick_investigating(delta)
 		State.CHASING:
 			return _tick_chasing(delta, can_see)
+		State.ATTACKING:
+			return _tick_attacking(delta)
 		State.RETURNING:
 			return _tick_returning(delta)
 
@@ -136,16 +142,42 @@ func _tick_chasing(delta: float, can_see: bool) -> Vector2:
 	else:
 		target_position = tracked_player.global_position
 
-	_repath_timer -= delta
-	if _repath_timer <= 0.0:
-		_repath_timer = 0.22
-		_set_nav_target(target_position)
-
 	if dist_to_player <= _enemy_data.attack_range:
-		# Sprint 1 stops cleanly at melee reach; Milestone 4 triggers combat damage here
+		_set_state(State.ATTACKING)
 		return Vector2.ZERO
 
+	_repath_timer -= delta
+	if _repath_timer <= 0.0:
+		_repath_timer = 0.2
+		_set_nav_target(target_position)
+
 	return _steer_along_nav(_enemy_data.chase_speed)
+
+
+func _tick_attacking(_delta: float) -> Vector2:
+	if tracked_player == null or not is_instance_valid(tracked_player):
+		_set_state(State.RETURNING)
+		return Vector2.ZERO
+
+	var dist := _controller.global_position.distance_to(tracked_player.global_position)
+	if dist > _enemy_data.attack_range * 1.25:
+		_set_state(State.CHASING)
+		return Vector2.ZERO
+
+	if _attack_cooldown_timer <= 0.0:
+		_attack_cooldown_timer = _enemy_data.attack_cooldown
+		_deliver_bite(tracked_player)
+
+	return Vector2.ZERO
+
+
+func _deliver_bite(target: Node2D) -> void:
+	attack_performed.emit(target)
+	if target is PlayerController:
+		var p_stats: PlayerStats = (target as PlayerController).stats
+		if p_stats != null:
+			var inf_gain := randf_range(12.0, 22.0) if randf() <= _enemy_data.infection_chance else 0.0
+			p_stats.apply_damage(_enemy_data.attack_damage, "%s Attack" % _enemy_data.display_name, inf_gain)
 
 
 func _tick_returning(_delta: float) -> Vector2:
@@ -184,7 +216,7 @@ func _can_see_player(player: Node2D) -> bool:
 func _on_noise_emitted(origin: Vector2, radius: float, _source_tag: String) -> void:
 	if _controller == null or _enemy_data == null:
 		return
-	if current_state == State.CHASING:
+	if current_state == State.CHASING or current_state == State.ATTACKING:
 		return
 	var hearing_range := radius * _enemy_data.hearing_multiplier
 	if _controller.global_position.distance_to(origin) <= hearing_range:

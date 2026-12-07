@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/region_data.gd" id="1_reg"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = "02_whispering_woods"
+region_number = 2
+display_name = "Whispering Woods"
+description = "Dense pine forest rich in timber, stone, wild berries, and abandoned hunter camps. Fast Runners stalk the clearings."
+scene_path = "res://scenes/world/whispering_woods.tscn"
+danger_level = "Moderate"
+key_resources = PackedStringArray("Wood", "Fiber", "Wild Berries", "Stone")
+connected_regions = PackedStringArray("01_greenfield_village", "03_ashford_city")
+map_position = Vector2(0.38, 0.56)
+is_playable_now = true

@@ -1,18 +1,34 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/world/greenfield_village.tscn" id="2_world"]
-[ext_resource type="PackedScene" path="res://scenes/ui/prototype_hud.tscn" id="3_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="4_inv"]
-[ext_resource type="PackedScene" path="res://scenes/ui/container_ui.tscn" id="5_cont"]
+[ext_resource type="Script" path="res://scripts/world/weather_manager.gd" id="2_weather"]
+[ext_resource type="Script" path="res://scripts/systems/quest_system.gd" id="3_quests"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prototype_hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="5_inv"]
+[ext_resource type="PackedScene" path="res://scenes/ui/container_ui.tscn" id="6_cont"]
+[ext_resource type="PackedScene" path="res://scenes/ui/journal_ui.tscn" id="7_journal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_map_ui.tscn" id="8_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="9_death"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
-[node name="GreenfieldVillage" parent="." instance=ExtResource("2_world")]
+[node name="WorldContainer" type="Node2D" parent="."]
 
-[node name="PrototypeHUD" parent="." instance=ExtResource("3_hud")]
+[node name="WeatherManager" type="Node" parent="."]
+script = ExtResource("2_weather")
 
-[node name="InventoryUI" parent="." instance=ExtResource("4_inv")]
+[node name="QuestSystem" type="Node" parent="."]
+script = ExtResource("3_quests")
 
-[node name="ContainerUI" parent="." instance=ExtResource("5_cont")]
+[node name="PrototypeHUD" parent="." instance=ExtResource("4_hud")]
+
+[node name="InventoryUI" parent="." instance=ExtResource("5_inv")]
+
+[node name="ContainerUI" parent="." instance=ExtResource("6_cont")]
+
+[node name="JournalUI" parent="." instance=ExtResource("7_journal")]
+
+[node name="WorldMapUI" parent="." instance=ExtResource("8_map")]
+
+[node name="DeathScreen" parent="." instance=ExtResource("9_death")]

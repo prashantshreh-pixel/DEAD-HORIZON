@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/region_data.gd" id="1_reg"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = "01_greenfield_village"
+region_number = 1
+display_name = "Greenfield Village"
+description = "Starting abandoned settlement with weathered houses, basic supplies, low-density walkers, and your first safehouse."
+scene_path = "res://scenes/world/greenfield_village.tscn"
+danger_level = "Low"
+key_resources = PackedStringArray("Wood", "Stone", "Food", "Cloth")
+connected_regions = PackedStringArray("02_whispering_woods")
+map_position = Vector2(0.18, 0.72)
+is_playable_now = true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/region_data.gd" id="1_reg"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = "03_ashford_city"
+region_number = 3
+display_name = "Ashford City"
+description = "Overgrown hospital, apartments, and supermarkets holding high-value medical supplies under heavy infected presence."
+scene_path = ""
+danger_level = "High"
+key_resources = PackedStringArray("Medicine", "Antibiotics", "Canned Food", "Electronics")
+connected_regions = PackedStringArray("02_whispering_woods", "04_ironworks_district")
+map_position = Vector2(0.58, 0.44)
+is_playable_now = false

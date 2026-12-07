@@ -1,8 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_ctrl"]
 [ext_resource type="Texture2D" path="res://assets/characters/player/survivor_idle.png" id="2_tex"]
 [ext_resource type="Script" path="res://scripts/player/player_interaction.gd" id="3_interact"]
+[ext_resource type="Script" path="res://scripts/player/player_stats.gd" id="4_stats"]
+[ext_resource type="Script" path="res://scripts/systems/survival_system.gd" id="5_surv"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
@@ -29,6 +31,12 @@ script = ExtResource("3_interact")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
 shape = SubResource("CircleShape2D_interact")
+
+[node name="PlayerStats" type="Node" parent="."]
+script = ExtResource("4_stats")
+
+[node name="SurvivalSystem" type="Node" parent="."]
+script = ExtResource("5_surv")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 zoom = Vector2(1.5, 1.5)

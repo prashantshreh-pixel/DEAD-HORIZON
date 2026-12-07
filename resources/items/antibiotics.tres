@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/antibiotics.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "antibiotics"
+display_name = "Antibiotics"
+description = "Broad-spectrum medical capsules. Suppresses severe infection and stabilizes health."
+max_stack = 5
+weight = 0.2
+category = "Medical"
+is_consumable = true
+health_restore = 15.0
+infection_reduce = 65.0

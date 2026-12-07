@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = "runner"
+display_name = "Runner"
+archetype = "Runner"
+max_health = 35.0
+walk_speed = 68.0
+chase_speed = 132.0
+knockback_resistance = 0.0
+attack_damage = 10.0
+attack_range = 32.0
+attack_cooldown = 0.95
+infection_chance = 0.25
+sight_range = 250.0
+lose_interest_range = 390.0
+hearing_multiplier = 1.35
+night_detection_multiplier = 1.4

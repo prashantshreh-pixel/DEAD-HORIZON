@@ -54,7 +54,12 @@ func _update_label(new_text: String) -> void:
 
 
 func _update_screen_position() -> void:
+	if not is_inside_tree() or _target == null or not is_instance_valid(_target):
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
 	var world_pos := _target.get_prompt_world_position()
-	var canvas_xform := get_viewport().get_canvas_transform()
+	var canvas_xform := vp.get_canvas_transform()
 	var screen_pos := canvas_xform * world_pos
 	position = Vector2(roundf(screen_pos.x - size.x * 0.5), roundf(screen_pos.y - size.y))

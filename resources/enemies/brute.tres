@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = "brute"
+display_name = "Brute"
+archetype = "Brute"
+max_health = 150.0
+walk_speed = 32.0
+chase_speed = 60.0
+knockback_resistance = 0.7
+attack_damage = 26.0
+attack_range = 40.0
+attack_cooldown = 1.9
+infection_chance = 0.2
+sight_range = 195.0
+lose_interest_range = 310.0
+hearing_multiplier = 0.9
+night_detection_multiplier = 1.25

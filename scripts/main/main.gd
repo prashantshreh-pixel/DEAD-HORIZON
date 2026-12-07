@@ -1,10 +1,19 @@
 extends Node
-## Main scene orchestrating Greenfield Village, HUD, InventoryUI, and ContainerUI.
+## Main scene orchestrating interconnected Regions, Weather, Quests, Survival HUD,
+## Inventory/Container/Journal/WorldMap modals, and Death/Restart flow.
 
-@onready var world: WorldManager = $GreenfieldVillage
+@onready var world_container: Node2D = $WorldContainer
+@onready var weather_manager: WeatherManager = $WeatherManager
+@onready var quest_system: QuestSystem = $QuestSystem
 @onready var hud: CanvasLayer = $PrototypeHUD
 @onready var inventory_ui: CanvasLayer = $InventoryUI
 @onready var container_ui: CanvasLayer = $ContainerUI
+@onready var journal_ui: CanvasLayer = $JournalUI
+@onready var world_map_ui: CanvasLayer = $WorldMapUI
+@onready var death_screen: CanvasLayer = $DeathScreen
+
+var _active_world: WorldManager = null
+var _debug_enabled: bool = false
 
 
 func _ready() -> void:
@@ -12,55 +21,155 @@ func _ready() -> void:
 	TimeManager.time_scale = 1.0
 	TimeManager.is_running = true
 
-	# Give survivor minimal Day 1 pocket supplies on a fresh empty pack
 	if InventoryManager.get_current_weight() <= 0.0:
-		InventoryManager.add_item("bandage", 1)
-		InventoryManager.add_item("water_bottle", 1)
+		_grant_starter_supplies()
 
-	if world != null and hud != null and hud.has_method("bind_player_interaction"):
-		hud.call("bind_player_interaction", world.get_player_interaction())
+	hud.call("bind_quest_system", quest_system)
+	journal_ui.call("bind_quest_system", quest_system)
 
-	if not GameManager.container_open_requested.is_connected(_on_container_open_requested):
-		GameManager.container_open_requested.connect(_on_container_open_requested)
+	GameManager.container_open_requested.connect(_on_container_open_requested)
+	GameManager.region_travel_requested.connect(_on_region_travel_requested)
+	death_screen.connect("restart_requested", _on_restart_requested)
+	death_screen.connect("load_save_requested", _on_load_save_requested)
 
-	GameManager.notify("Greenfield Village — Hold [E] to gather trees/rocks, [E] to search crates, [I] for pack.", "info")
+	_load_region("01_greenfield_village", "default")
+	GameManager.notify("Welcome to Greenfield Village. Check the Farmhouse, Radio [E], or East Trail to Whispering Woods.", "info")
+
+
+func _grant_starter_supplies() -> void:
+	InventoryManager.add_item("bandage", 1)
+	InventoryManager.add_item("water_bottle", 1)
+	InventoryManager.add_item("canned_food", 1)
+
+
+func _load_region(region_id: String, spawn_tag: String) -> void:
+	var reg := GameManager.get_region_data(region_id)
+	if reg == null or not reg.is_playable_now or reg.scene_path.is_empty():
+		GameManager.notify("That route is currently impassable.", "warning")
+		return
+
+	# Preserve PlayerStats before tearing down current region
+	if _active_world != null and is_instance_valid(_active_world):
+		var old_stats := _active_world.get_player_stats()
+		if old_stats != null:
+			GameManager.cached_player_stats = old_stats.serialize()
+		_active_world.queue_free()
+		_active_world = null
+
+	var packed := ResourceLoader.load(reg.scene_path) as PackedScene
+	if packed == null:
+		GameManager.notify("Failed to load region: %s" % reg.display_name, "warning")
+		return
+
+	var next_world := packed.instantiate() as WorldManager
+	world_container.add_child(next_world)
+	_active_world = next_world
+	_active_world.apply_spawn_tag(spawn_tag)
+	if _debug_enabled:
+		_active_world.toggle_debug()
+
+	GameManager.set_active_region(region_id)
+	_bind_world_signals(_active_world)
+	GameManager.notify("Entered %s" % reg.display_name, "info")
+
+
+func _bind_world_signals(world: WorldManager) -> void:
+	if world == null:
+		return
+	hud.call("bind_player_interaction", world.get_player_interaction())
+	var stats := world.get_player_stats()
+	hud.call("bind_player_stats", stats)
+	if stats != null and not stats.player_died.is_connected(_on_player_died):
+		stats.player_died.connect(_on_player_died)
+
+
+func _on_region_travel_requested(target_region_id: String, spawn_tag: String) -> void:
+	_close_all_modals()
+	call_deferred("_load_region", target_region_id, spawn_tag)
+
+
+func _on_player_died(cause: String) -> void:
+	_close_all_modals()
+	death_screen.call("show_death", cause)
+
+
+func _on_restart_requested() -> void:
+	GameManager.reset_run()
+	_grant_starter_supplies()
+	quest_system.reset_quests()
+	_load_region("01_greenfield_village", "default")
+
+
+func _on_load_save_requested() -> void:
+	var loaded := SaveManager.load_game()
+	if loaded.is_empty():
+		_on_restart_requested()
+		return
+	GameManager.set_state(GameManager.GameState.PLAYING)
+	_load_region(GameManager.current_region_id, "default")
 
 
 func _on_container_open_requested(container: Node) -> void:
-	if container is LootContainer and container_ui != null:
-		if inventory_ui != null and inventory_ui.visible:
-			inventory_ui.call("close_inventory")
+	if container is LootContainer:
+		_close_all_modals()
 		container_ui.call("open_container", container)
 
 
+func _close_all_modals() -> bool:
+	var closed_any := false
+	if container_ui.visible:
+		container_ui.call("close_container")
+		closed_any = true
+	if inventory_ui.visible:
+		inventory_ui.call("close_inventory")
+		closed_any = true
+	if journal_ui.visible:
+		journal_ui.call("close_journal")
+		closed_any = true
+	if world_map_ui.visible:
+		world_map_ui.call("close_map")
+		closed_any = true
+	return closed_any
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	# Close modal overlays cleanly with Esc
+	if GameManager.current_state == GameManager.GameState.DEAD:
+		return
+
 	if event.is_action_pressed("pause"):
-		if container_ui != null and container_ui.visible:
-			container_ui.call("close_container")
-			get_viewport().set_input_as_handled()
-			return
-		if inventory_ui != null and inventory_ui.visible:
-			inventory_ui.call("close_inventory")
+		if _close_all_modals():
 			get_viewport().set_input_as_handled()
 			return
 
-	# Pressing E again while ContainerUI is open closes it cleanly
-	if event.is_action_pressed("interact") and container_ui != null and container_ui.visible:
+	if event.is_action_pressed("interact") and container_ui.visible:
 		container_ui.call("close_container")
 		get_viewport().set_input_as_handled()
 		return
 
-	# Toggle Inventory with I (or Tab)
 	if event.is_action_pressed("toggle_inventory") or event.is_action_pressed("toggle_status"):
-		if container_ui != null and container_ui.visible:
-			container_ui.call("close_container")
-		if inventory_ui != null:
-			inventory_ui.call("toggle_inventory")
-			get_viewport().set_input_as_handled()
-			return
+		var was_open := inventory_ui.visible
+		_close_all_modals()
+		if not was_open:
+			inventory_ui.call("open_inventory")
+		get_viewport().set_input_as_handled()
+		return
 
-	# Hotbar keys 1-6 during active gameplay
+	if event.is_action_pressed("toggle_journal"):
+		var was_open := journal_ui.visible
+		_close_all_modals()
+		if not was_open:
+			journal_ui.call("open_journal")
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("toggle_map"):
+		var was_open := world_map_ui.visible
+		_close_all_modals()
+		if not was_open:
+			world_map_ui.call("open_map")
+		get_viewport().set_input_as_handled()
+		return
+
 	if GameManager.is_gameplay_active():
 		for i in range(InventoryManager.QUICKBAR_SIZE):
 			if event.is_action_pressed("hotbar_%d" % (i + 1)):
@@ -68,11 +177,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 
-	# F3 Debug overlay toggle
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_ev := event as InputEventKey
-		if key_ev.keycode == KEY_F3 and world != null:
-			var enabled := world.toggle_debug()
-			if hud != null and hud.has_method("set_debug_status"):
-				hud.call("set_debug_status", enabled)
+		if key_ev.keycode == KEY_F3 and _active_world != null:
+			_debug_enabled = _active_world.toggle_debug()
+			hud.call("set_debug_status", _debug_enabled)
+			get_viewport().set_input_as_handled()
+		elif key_ev.keycode == KEY_F4 and weather_manager != null:
+			weather_manager.cycle_weather()
 			get_viewport().set_input_as_handled()

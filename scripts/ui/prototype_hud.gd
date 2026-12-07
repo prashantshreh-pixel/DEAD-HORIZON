@@ -1,8 +1,12 @@
 extends CanvasLayer
-## Milestone 2 HUD: clock badge, pack weight readout, 6-slot Quickbar,
-## floating [E] / [Hold E] prompt with gather bar, and toast notifications.
+## Core Survival HUD (Milestone 3 + Phase 3):
+## Bottom-left Survival Vitals (HP, Hunger, Thirst, Stamina + conditional Fatigue/Infection),
+## 6-slot Quickbar, Active Objective tracker, Region/Weather/Time header, and floating [E] prompt.
 
+@onready var location_title: Label = %LocationTitle
+@onready var objective_label: Label = %ObjectiveLabel
 @onready var clock_label: Label = %ClockLabel
+@onready var weather_label: Label = %WeatherLabel
 @onready var bag_label: Label = %BagLabel
 @onready var debug_label: Label = %DebugLabel
 @onready var toast_panel: PanelContainer = %ToastPanel
@@ -10,18 +14,46 @@ extends CanvasLayer
 @onready var interaction_prompt: InteractionPrompt = %InteractionPrompt
 @onready var quickbar_row: HBoxContainer = %QuickbarRow
 
+@onready var hp_bar: ProgressBar = %HPBar
+@onready var hp_val: Label = %HPVal
+@onready var hunger_bar: ProgressBar = %HungerBar
+@onready var hunger_val: Label = %HungerVal
+@onready var thirst_bar: ProgressBar = %ThirstBar
+@onready var thirst_val: Label = %ThirstVal
+@onready var stamina_bar: ProgressBar = %StaminaBar
+@onready var stamina_val: Label = %StaminaVal
+@onready var fatigue_row: HBoxContainer = %FatigueRow
+@onready var fatigue_bar: ProgressBar = %FatigueBar
+@onready var fatigue_val: Label = %FatigueVal
+@onready var infection_row: HBoxContainer = %InfectionRow
+@onready var infection_bar: ProgressBar = %InfectionBar
+@onready var infection_val: Label = %InfectionVal
+
 var _quickbar_buttons: Array[InventorySlotButton] = []
 var _toast_timer: float = 0.0
+var _bound_stats: PlayerStats = null
+var _quest_system: QuestSystem = null
 
 
 func _ready() -> void:
 	toast_panel.visible = false
 	debug_label.visible = false
+	fatigue_row.visible = false
+	infection_row.visible = false
 	_build_quickbar()
 	GameManager.notification_requested.connect(_on_notification_requested)
+	GameManager.region_changed.connect(_on_region_changed)
+	GameManager.weather_changed.connect(_on_weather_changed)
+	GameManager.quest_state_changed.connect(_refresh_objective)
 	InventoryManager.inventory_changed.connect(_refresh_inventory_hud)
 	InventoryManager.quickbar_changed.connect(_on_quickbar_changed)
 	_refresh_inventory_hud()
+	_refresh_region_weather()
+
+
+func bind_quest_system(qs: QuestSystem) -> void:
+	_quest_system = qs
+	_refresh_objective()
 
 
 func bind_player_interaction(player_interaction: PlayerInteraction) -> void:
@@ -33,6 +65,40 @@ func bind_player_interaction(player_interaction: PlayerInteraction) -> void:
 		player_interaction.gather_progress_changed.connect(_on_gather_progress_changed)
 
 
+func bind_player_stats(stats: PlayerStats) -> void:
+	if _bound_stats != null and is_instance_valid(_bound_stats):
+		if _bound_stats.health_changed.is_connected(_on_health_changed):
+			_bound_stats.health_changed.disconnect(_on_health_changed)
+		if _bound_stats.hunger_changed.is_connected(_on_hunger_changed):
+			_bound_stats.hunger_changed.disconnect(_on_hunger_changed)
+		if _bound_stats.thirst_changed.is_connected(_on_thirst_changed):
+			_bound_stats.thirst_changed.disconnect(_on_thirst_changed)
+		if _bound_stats.stamina_changed.is_connected(_on_stamina_changed):
+			_bound_stats.stamina_changed.disconnect(_on_stamina_changed)
+		if _bound_stats.fatigue_changed.is_connected(_on_fatigue_changed):
+			_bound_stats.fatigue_changed.disconnect(_on_fatigue_changed)
+		if _bound_stats.infection_changed.is_connected(_on_infection_changed):
+			_bound_stats.infection_changed.disconnect(_on_infection_changed)
+
+	_bound_stats = stats
+	if _bound_stats == null:
+		return
+
+	_bound_stats.health_changed.connect(_on_health_changed)
+	_bound_stats.hunger_changed.connect(_on_hunger_changed)
+	_bound_stats.thirst_changed.connect(_on_thirst_changed)
+	_bound_stats.stamina_changed.connect(_on_stamina_changed)
+	_bound_stats.fatigue_changed.connect(_on_fatigue_changed)
+	_bound_stats.infection_changed.connect(_on_infection_changed)
+
+	_on_health_changed(_bound_stats.health, _bound_stats.max_health)
+	_on_hunger_changed(_bound_stats.hunger, _bound_stats.max_hunger)
+	_on_thirst_changed(_bound_stats.thirst, _bound_stats.max_thirst)
+	_on_stamina_changed(_bound_stats.stamina, _bound_stats.max_stamina)
+	_on_fatigue_changed(_bound_stats.fatigue, PlayerStats.MAX_STAT)
+	_on_infection_changed(_bound_stats.infection, PlayerStats.MAX_STAT)
+
+
 func set_debug_status(enabled: bool) -> void:
 	debug_label.visible = enabled
 
@@ -41,18 +107,74 @@ func _process(delta: float) -> void:
 	clock_label.text = TimeManager.get_day_time_label()
 	if debug_label.visible and GameManager.active_player != null:
 		var pos := GameManager.active_player.global_position
-		var walker_info := ""
+		var enemy_info := ""
 		for node in get_tree().get_nodes_in_group("enemies"):
 			if node is ZombieController:
 				var z := node as ZombieController
-				walker_info = "  |  Walker AI: %s" % z.ai.get_state_name()
+				enemy_info = "  |  %s AI: %s" % [z.enemy_data.display_name, z.ai.get_state_name()]
 				break
-		debug_label.text = "DEBUG [F3]  Player: (%.0f, %.0f)%s" % [pos.x, pos.y, walker_info]
+		debug_label.text = "DEBUG [F3]  Pos: (%.0f, %.0f)  Weather: %s%s" % [pos.x, pos.y, GameManager.current_weather, enemy_info]
 
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			toast_panel.visible = false
+
+
+func _on_health_changed(v: float, mv: float) -> void:
+	hp_bar.max_value = mv
+	hp_bar.value = v
+	hp_val.text = "%d/%d" % [int(ceilf(v)), int(mv)]
+
+
+func _on_hunger_changed(v: float, mv: float) -> void:
+	hunger_bar.max_value = mv
+	hunger_bar.value = v
+	hunger_val.text = "%d%%" % int(roundf(v))
+
+
+func _on_thirst_changed(v: float, mv: float) -> void:
+	thirst_bar.max_value = mv
+	thirst_bar.value = v
+	thirst_val.text = "%d%%" % int(roundf(v))
+
+
+func _on_stamina_changed(v: float, mv: float) -> void:
+	stamina_bar.max_value = mv
+	stamina_bar.value = v
+	stamina_val.text = "%d%%" % int(roundf(v))
+
+
+func _on_fatigue_changed(v: float, mv: float) -> void:
+	fatigue_row.visible = v >= 35.0
+	fatigue_bar.max_value = mv
+	fatigue_bar.value = v
+	fatigue_val.text = "%d%%" % int(roundf(v))
+
+
+func _on_infection_changed(v: float, mv: float) -> void:
+	infection_row.visible = v > 0.0
+	infection_bar.max_value = mv
+	infection_bar.value = v
+	infection_val.text = "%d%%" % int(ceilf(v))
+
+
+func _on_region_changed(_rid: String, _dname: String) -> void:
+	_refresh_region_weather()
+
+
+func _on_weather_changed(_w: String) -> void:
+	_refresh_region_weather()
+
+
+func _refresh_region_weather() -> void:
+	location_title.text = "DEAD HORIZON  —  %s" % GameManager.get_current_region_name()
+	weather_label.text = "Weather [F4]: %s" % GameManager.current_weather
+
+
+func _refresh_objective() -> void:
+	if _quest_system != null:
+		objective_label.text = "Objective [J]: %s" % _quest_system.get_primary_objective_text()
 
 
 func _build_quickbar() -> void:
@@ -102,7 +224,7 @@ func _update_bag_summary() -> void:
 	var cur_w := InventoryManager.get_current_weight()
 	var max_w := InventoryManager.get_max_weight()
 	var suffix := " [HEAVY]" if InventoryManager.is_overencumbered() else ""
-	bag_label.text = "Pack [I]: %d items  (%.1f / %.0f kg)%s" % [total_items, cur_w, max_w, suffix]
+	bag_label.text = "Pack [I]: %d items (%.1f/%.0f kg)%s" % [total_items, cur_w, max_w, suffix]
 	bag_label.add_theme_color_override("font_color", Color("#E06666") if InventoryManager.is_overencumbered() else Color("#C98842"))
 
 
@@ -116,4 +238,4 @@ func _on_notification_requested(message: String, severity: String) -> void:
 		_:
 			toast_label.add_theme_color_override("font_color", Color("#E2DDD3"))
 	toast_panel.visible = true
-	_toast_timer = 3.8
+	_toast_timer = 4.0

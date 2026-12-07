@@ -1,11 +1,12 @@
 class_name PlayerController
 extends CharacterBody2D
-## 8-directional smooth isometric player controller with sprint, noise emission,
-## directional sprite visuals, and pixel-snapped follow camera.
+## 8-directional smooth isometric player controller with stamina-gated sprint,
+## PlayerStats + SurvivalSystem integration, hit flash, and pixel-snapped camera.
 
 @export_group("Movement")
 @export var walk_speed: float = 115.0
 @export var sprint_speed: float = 175.0
+@export var sprint_stamina_per_sec: float = 14.5
 @export var acceleration: float = 1100.0
 @export var friction: float = 1250.0
 @export_range(0.5, 1.0, 0.01) var iso_y_scale: float = 0.82
@@ -17,6 +18,8 @@ extends CharacterBody2D
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var camera: Camera2D = $Camera2D
 @onready var interaction: PlayerInteraction = $InteractionArea
+@onready var stats: PlayerStats = $PlayerStats
+@onready var survival: SurvivalSystem = $SurvivalSystem
 
 var facing_direction: Vector2 = Vector2.DOWN
 var is_sprinting: bool = false
@@ -24,6 +27,7 @@ var is_sprinting: bool = false
 var _walk_bob_time: float = 0.0
 var _sprint_noise_timer: float = 0.0
 var _base_sprite_offset: Vector2 = Vector2(0, -40)
+var _flash_tween: Tween = null
 
 
 func _ready() -> void:
@@ -31,21 +35,32 @@ func _ready() -> void:
 	GameManager.active_player = self
 	if sprite != null:
 		_base_sprite_offset = sprite.offset
+	if stats != null:
+		stats.damaged.connect(_on_damaged)
+		if not GameManager.cached_player_stats.is_empty():
+			stats.deserialize(GameManager.cached_player_stats)
 
 
 func _physics_process(delta: float) -> void:
-	if not GameManager.is_gameplay_active():
+	if not GameManager.is_gameplay_active() or (stats != null and stats.is_dead):
+		is_sprinting = false
 		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 		move_and_slide()
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	is_sprinting = Input.is_action_pressed("sprint") and input_vec.length() > 0.1
+	var wants_sprint := Input.is_action_pressed("sprint") and input_vec.length() > 0.1
+	var can_sprint := (stats == null or stats.can_sprint()) and not InventoryManager.is_overencumbered()
+	is_sprinting = wants_sprint and can_sprint
 
 	var target_speed := sprint_speed if is_sprinting else walk_speed
 	if InventoryManager.is_overencumbered():
 		target_speed *= 0.65
-		is_sprinting = false
+	elif stats != null and stats.fatigue >= 80.0:
+		target_speed *= 0.85
+
+	if is_sprinting and stats != null:
+		stats.drain_stamina(sprint_stamina_per_sec * delta)
 
 	if input_vec.length() > 0.05:
 		var iso_dir := Vector2(input_vec.x, input_vec.y * iso_y_scale).normalized()
@@ -67,6 +82,16 @@ func set_camera_bounds(bounds: Rect2i) -> void:
 	camera.limit_top = bounds.position.y
 	camera.limit_right = bounds.position.x + bounds.size.x
 	camera.limit_bottom = bounds.position.y + bounds.size.y
+
+
+func _on_damaged(_amount: float, _cause: String) -> void:
+	if sprite == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	sprite.modulate = Color(1.4, 0.45, 0.45, 1.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.22)
 
 
 func _update_visuals(delta: float) -> void:

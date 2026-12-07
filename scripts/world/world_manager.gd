@@ -24,7 +24,7 @@ const NAV_HALF_EXTENT := Vector2(640.0, 390.0)
 @onready var road_layer: TileMapLayer = $NavigationRegion2D/RoadLayer
 @onready var resources_container: Node2D = $NavigationRegion2D/YSortEntities/Resources
 @onready var player: PlayerController = $NavigationRegion2D/YSortEntities/Player
-@onready var abandoned_house: Node2D = $NavigationRegion2D/YSortEntities/Buildings/AbandonedHouse
+@onready var abandoned_house: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Buildings/AbandonedHouse") as Node2D
 
 var debug_enabled: bool = false
 
@@ -71,6 +71,21 @@ func get_player_interaction() -> PlayerInteraction:
 	if player != null:
 		return player.interaction
 	return null
+
+
+func get_player_stats() -> PlayerStats:
+	if player != null:
+		return player.stats
+	return null
+
+
+func apply_spawn_tag(spawn_tag: String) -> void:
+	if player == null:
+		return
+	if spawn_tag == "from_woods":
+		player.position = Vector2(448, 152)
+	elif spawn_tag == "from_greenfield":
+		player.position = Vector2(-410, 0)
 
 
 func _on_inventory_drop_requested(item_id: String, quantity: int, durability: int) -> void:

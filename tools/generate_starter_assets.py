@@ -367,6 +367,29 @@ def build_props() -> None:
     rubble_base.alpha_composite(rubble)
     save_img(rubble_base, "assets/environment/props/rock_rubble.png")
 
+    # 9. Story Note / Scrap Paper (32x32)
+    note = Image.new("RGBA", (32, 32), C["trans"])
+    nd = ImageDraw.Draw(note)
+    nd.polygon([(8, 6), (24, 8), (22, 26), (6, 24)], fill=C["bone"])
+    nd.line([(10, 12), (20, 13)], fill=C["asphalt_dark"])
+    nd.line([(9, 16), (19, 17)], fill=C["asphalt_dark"])
+    nd.line([(9, 20), (16, 21)], fill=C["rust"])
+    note = add_outline(note)
+    save_img(note, "assets/environment/props/story_note.png")
+
+    # 10. Emergency Radio (32x36)
+    radio = Image.new("RGBA", (32, 36), C["trans"])
+    rad = ImageDraw.Draw(radio)
+    rad.line([(23, 4), (23, 15)], fill=C["steel_light"], width=2)
+    rad.rectangle([6, 15, 26, 32], fill=C["asphalt_dark"])
+    rad.rectangle([8, 17, 24, 30], fill=C["asphalt"])
+    rad.rectangle([10, 19, 18, 25], fill=C["ink"])
+    rad.rectangle([19, 19, 22, 22], fill=C["amber"])
+    rad.rectangle([19, 24, 22, 27], fill=C["crimson"])
+    radio = add_outline(radio)
+    save_img(radio, "assets/environment/props/emergency_radio.png")
+
+
 
 
 def build_item_icons() -> None:
@@ -465,6 +488,22 @@ def build_item_icons() -> None:
         d.polygon([(16, 17), (26, 12), (26, 21), (16, 26)], fill=C["wood_dark"])
         d.line([(8, 14), (14, 24)], fill=C["wood_dark"], width=2)
 
+
+    # 13. Wild Berries
+    def d_berries(d):
+        d.polygon([(8, 14), (16, 7), (24, 14), (16, 19)], fill=C["moss"])
+        for bx, by in ((11, 18), (17, 16), (21, 20), (14, 23), (19, 24)):
+            d.ellipse([bx - 3, by - 3, bx + 3, by + 3], fill=C["crimson"])
+            d.point((bx - 1, by - 1), fill=C["amber"])
+
+    # 14. Antibiotics
+    def d_antibiotics(d):
+        d.rectangle([11, 6, 21, 10], fill=C["bone"])
+        d.rectangle([9, 10, 23, 26], fill=C["amber"])
+        d.rectangle([10, 13, 22, 22], fill=C["bone"])
+        d.line([(13, 17), (19, 17)], fill=C["crimson"], width=2)
+        d.line([(16, 14), (16, 20)], fill=C["crimson"], width=2)
+
     items = [
         ("wood", d_wood),
         ("stone", d_stone),
@@ -478,6 +517,8 @@ def build_item_icons() -> None:
         ("improvised_axe", d_axe),
         ("campfire_kit", d_campfire),
         ("storage_crate_kit", d_crate_icon),
+        ("wild_berries", d_berries),
+        ("antibiotics", d_antibiotics),
     ]
     for name, fn in items:
         make_icon(name, fn)
@@ -489,7 +530,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 23 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 27 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

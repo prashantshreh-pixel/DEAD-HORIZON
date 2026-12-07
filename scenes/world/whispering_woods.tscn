@@ -1,0 +1,180 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/whispering_woods_manager.gd" id="1_woods"]
+[ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/tree.tscn" id="3_tree"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/rock.tscn" id="4_rock"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/loot_container.tscn" id="5_crate"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/zombie.tscn" id="7_zombie"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/region_portal.tscn" id="8_portal"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/story_note.tscn" id="9_note"]
+[ext_resource type="Resource" path="res://resources/loot_tables/whispering_woods_camp.tres" id="10_camp_loot"]
+[ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="11_runner"]
+[ext_resource type="Resource" path="res://resources/enemies/crawler.tres" id="12_crawler"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
+size = Vector2(1320, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_v"]
+size = Vector2(24, 800)
+
+[node name="WhisperingWoods" type="Node2D"]
+script = ExtResource("1_woods")
+
+[node name="WorldBounds" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="NorthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, -396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="SouthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, 396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="WestBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(-648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="EastBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="GroundLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -10
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="RoadLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -9
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="YSortEntities" type="Node2D" parent="NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Buildings" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Resources" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="WoodsTree01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(-340, -140)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree01" index="2"]
+entity_id = "woods_tree_01"
+
+[node name="WoodsTree02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(-180, -190)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree02" index="2"]
+entity_id = "woods_tree_02"
+
+[node name="WoodsTree03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(-210, 140)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree03" index="2"]
+entity_id = "woods_tree_03"
+
+[node name="WoodsTree04" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(40, -160)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree04" index="2"]
+entity_id = "woods_tree_04"
+
+[node name="WoodsTree05" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(280, -135)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree05" index="2"]
+entity_id = "woods_tree_05"
+
+[node name="WoodsTree06" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(290, 145)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree06" index="2"]
+entity_id = "woods_tree_06"
+
+[node name="WoodsTree07" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_tree")]
+position = Vector2(-40, 220)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsTree07" index="2"]
+entity_id = "woods_tree_07"
+
+[node name="WoodsRock01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_rock")]
+position = Vector2(-105, -72)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsRock01" index="2"]
+entity_id = "woods_rock_01"
+
+[node name="WoodsRock02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_rock")]
+position = Vector2(180, 110)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsRock02" index="2"]
+entity_id = "woods_rock_02"
+
+[node name="WoodsRock03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_rock")]
+position = Vector2(140, -195)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/WoodsRock03" index="2"]
+entity_id = "woods_rock_03"
+
+[node name="HunterCampCrate" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("5_crate")]
+position = Vector2(118, -32)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/HunterCampCrate" index="2"]
+entity_id = "woods_hunter_crate_01"
+loot_table = ExtResource("10_camp_loot")
+container_label = "Hunter Camp Cache"
+
+[node name="HunterNote" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("9_note")]
+position = Vector2(72, -16)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/HunterNote" index="1"]
+entity_id = "note_woods_hunter"
+note_id = "note_woods_hunter"
+note_title = "Hunter's Camp Note"
+note_body = "Day 14 since the highway fell. We stashed wild berries and the last antibiotics in the camp crate. Stay quiet at dusk — fast Runners moved in from Ashford City."
+
+[node name="PortalToGreenfield" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("8_portal")]
+position = Vector2(-480, 0)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PortalToGreenfield" index="1"]
+entity_id = "portal_woods_to_greenfield"
+target_region_id = "01_greenfield_village"
+target_region_label = "Greenfield Village"
+spawn_tag = "from_woods"
+
+[node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Runner01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("7_zombie")]
+position = Vector2(310, 12)
+entity_id = "woods_runner_01"
+enemy_data = ExtResource("11_runner")
+
+[node name="Crawler01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("7_zombie")]
+position = Vector2(85, 165)
+entity_id = "woods_crawler_01"
+enemy_data = ExtResource("12_crawler")
+
+[node name="Player" parent="NavigationRegion2D/YSortEntities" instance=ExtResource("6_player")]
+position = Vector2(-410, 0)
+
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree04"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree05"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree06"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsTree07"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsRock01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsRock02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/WoodsRock03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/HunterCampCrate"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/HunterNote"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PortalToGreenfield"]

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/region_data.gd" id="1_reg"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = "04_ironworks_district"
+region_number = 4
+display_name = "Ironworks District"
+description = "Abandoned factories, workshops, and warehouses stocked with scrap metal, fuel, and mechanical parts. Brutes roam here."
+scene_path = ""
+danger_level = "High"
+key_resources = PackedStringArray("Scrap Metal", "Fuel", "Electronics", "Tools")
+connected_regions = PackedStringArray("03_ashford_city", "05_blackridge_military")
+map_position = Vector2(0.74, 0.62)
+is_playable_now = false

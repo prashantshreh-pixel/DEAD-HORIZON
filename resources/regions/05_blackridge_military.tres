@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/region_data.gd" id="1_reg"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = "05_blackridge_military"
+region_number = 5
+display_name = "Blackridge Military Zone"
+description = "Restricted evacuation research facility at the source of the outbreak. Extreme threat and main story finale."
+scene_path = ""
+danger_level = "Extreme"
+key_resources = PackedStringArray("Weapons", "Ammo", "Research Records")
+connected_regions = PackedStringArray("04_ironworks_district")
+map_position = Vector2(0.86, 0.28)
+is_playable_now = false

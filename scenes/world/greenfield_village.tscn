@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://resources/loot_tables/greenfield_house_crate.tres" id="8_loot_house"]
 [ext_resource type="Resource" path="res://resources/loot_tables/greenfield_outdoor_crate.tres" id="9_loot_out"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/rock.tscn" id="10_rock"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/region_portal.tscn" id="11_portal"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/story_note.tscn" id="12_note"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/emergency_radio.png" id="13_radio_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -142,6 +145,35 @@ entity_id = "greenfield_outdoor_crate_02"
 loot_table = ExtResource("9_loot_out")
 container_label = "Roadside Crate"
 
+[node name="FarmhouseNote" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("12_note")]
+position = Vector2(56, -86)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/FarmhouseNote" index="1"]
+entity_id = "note_farmhouse_log"
+note_id = "note_farmhouse_log"
+note_title = "Abandoned Farmhouse Log"
+note_body = "Three years since the outbreak. The front door still holds if you keep it shut. We left canned rations in the west crate before heading east through Whispering Woods."
+
+[node name="EmergencyRadio" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("12_note")]
+position = Vector2(-68, 42)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/EmergencyRadio" index="1"]
+entity_id = "note_blackridge_radio"
+prompt_action = "Tune"
+note_id = "note_blackridge_radio"
+note_title = "Blackridge Emergency Broadcast"
+note_body = "[STATIC] ...Repeating evacuation beacon from Blackridge Military Research Facility. Route via Whispering Woods and Ashford Hospital remains open to survivors carrying medical clearance... [END LOOP]"
+custom_texture = ExtResource("13_radio_tex")
+
+[node name="PortalToWoods" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("11_portal")]
+position = Vector2(515, 152)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PortalToWoods" index="1"]
+entity_id = "portal_greenfield_to_woods"
+target_region_id = "02_whispering_woods"
+target_region_label = "Whispering Woods"
+spawn_tag = "from_greenfield"
+
 [node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
 y_sort_enabled = true
 
@@ -163,3 +195,6 @@ position = Vector2(0, 56)
 [editable path="NavigationRegion2D/YSortEntities/Resources/IndoorCrate01"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate01"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/FarmhouseNote"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/EmergencyRadio"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PortalToWoods"]

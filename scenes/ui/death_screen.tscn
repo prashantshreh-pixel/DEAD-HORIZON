@@ -1,0 +1,100 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/death_screen.gd" id="1_death"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.0862745, 0.101961, 0.113725, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.721569, 0.231373, 0.231373, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="DeathScreen" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_death")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.02, 0.02, 0.74)
+
+[node name="Center" type="CenterContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="RootControl/Center"]
+custom_minimum_size = Vector2(460, 230)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="RootControl/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.721569, 0.231373, 0.231373, 1)
+theme_override_font_sizes/font_size = 28
+text = "YOU DID NOT SURVIVE"
+horizontal_alignment = 1
+
+[node name="CauseLabel" type="Label" parent="RootControl/Center/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 1)
+theme_override_font_sizes/font_size = 15
+text = "Cause of Death: Walker Attack"
+horizontal_alignment = 1
+
+[node name="SummaryLabel" type="Label" parent="RootControl/Center/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 13
+text = "Survived 1 day(s)"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="RootControl/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnRestart" type="Button" parent="RootControl/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Restart Run"
+
+[node name="BtnLoadSave" type="Button" parent="RootControl/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Load Last Save"

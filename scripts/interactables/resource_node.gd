@@ -55,9 +55,22 @@ func get_prompt_text() -> String:
 	return "[Hold E] %s %s (%d/%d)" % [prompt_action, display_name, remaining_hits, max_hits]
 
 
-func advance_hold_interact(_actor: Node, delta: float) -> void:
+var _exhausted_warn_cd: float = 0.0
+
+
+func advance_hold_interact(actor: Node, delta: float) -> void:
 	if is_depleted:
 		return
+	_exhausted_warn_cd = maxf(0.0, _exhausted_warn_cd - delta)
+	if actor is PlayerController:
+		var p_stats: PlayerStats = (actor as PlayerController).stats
+		if p_stats != null:
+			if not p_stats.can_gather():
+				if _exhausted_warn_cd <= 0.0:
+					GameManager.notify("Too exhausted to gather — catch your breath!", "warning")
+					_exhausted_warn_cd = 2.0
+				return
+			p_stats.drain_stamina(7.5 * delta)
 	var speed_mult := _get_tool_speed_multiplier()
 	_gather_progress += (delta * speed_mult) / maxf(gather_duration, 0.1)
 	if _gather_progress >= 1.0:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "ch1_safehouse"
+title = "Establish a Safehouse"
+description = "Find shelter inside the abandoned farmhouse in Greenfield Village and inspect its supplies."
+quest_type = "MainStory"
+chapter_label = "Chapter 1"
+objective_summary = "Enter the Abandoned Farmhouse"
+trigger_kind = "DiscoverLocation"
+trigger_target_id = "greenfield_abandoned_house"
+trigger_target_qty = 1
+next_quest_id = "ch2_working_radio"

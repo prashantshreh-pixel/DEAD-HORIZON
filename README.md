@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 2 (World Interaction & Inventory) Complete
+## Current Status — Milestone 3 (Survival Mechanics) + Phase 3 Expansion Foundation Complete
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -34,6 +34,14 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - Timed hold-`[E]` gathering on 5 Pine Trees (`Wood` + `Fiber` → stump) & 4 Rock Clusters (`Stone` + `Scrap Metal` → rubble) with progress bar, hit-shake, particle chips, noise emission, tool speed bonus, and automatic navmesh rebake
   - Interactive 12-slot `LootContainer` crates paired with dual-pane `ContainerUI` (click-to-transfer & **Take All**)
   - Full 20-slot + weight `InventoryUI` (`I` / `Tab`) with 5 equipment slots, category filter tabs, drag-and-drop swap/stack-merge, item inspector, split, drop-to-world (`ItemPickup`), and 6-slot Quickbar binding (`1`–`6`)
+
+- **Milestone 3 (Survival Mechanics & Core HUD):**
+  - Full 6-stat `PlayerStats` & `SurvivalSystem` (Health, Hunger, Thirst, Stamina + active Fatigue & Infection progression/treatment)
+  - Stamina-gated sprinting & timed gathering, consumable restoration (`Canned Food`, `Water Bottle`, `Bandage`, `Wild Berries`, `Antibiotics`), zombie contact attacks with infection chance, Overgrown Twilight bottom-left Survival Vitals HUD, and `DeathScreen` with Restart / Load Save
+- **Phase 3 Expansion Foundation (Milestone 8+):**
+  - Data-driven 5-Region world architecture (`RegionData` for `01_greenfield_village` → `05_blackridge_military`) + interactive **World Map (`M`)**
+  - Seamless `RegionPortal` travel into playable **Region 02 — Whispering Woods** (dense pine forest, Hunter Camp Cache, fast **Runner** & lurking **Crawler** variants)
+  - All 4 zombie archetypes (`walker.tres`, `runner.tres`, `brute.tres`, `crawler.tres`), dynamic `WeatherManager` (`Clear` / `Fog` / `Rain` / `Storm` with `F4` cycle + Day/Night `CanvasModulate`), and `QuestSystem` + environmental notes/Emergency Radio + **Journal (`J`)**
 
 ## Getting Started
 

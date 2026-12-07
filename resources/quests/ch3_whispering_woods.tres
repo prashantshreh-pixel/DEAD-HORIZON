@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "ch3_whispering_woods"
+title = "Scout Whispering Woods"
+description = "The transmission mentions an overland route past Whispering Woods toward Ashford Hospital. Cross the east trail."
+quest_type = "MainStory"
+chapter_label = "Chapter 3"
+objective_summary = "Travel to Whispering Woods via the East Trail"
+trigger_kind = "TravelRegion"
+trigger_target_id = "02_whispering_woods"
+trigger_target_qty = 1
+next_quest_id = ""

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "ch2_working_radio"
+title = "Trace the Radio Signal"
+description = "A faint evacuation frequency is repeating nearby. Inspect the emergency radio near the farmhouse road."
+quest_type = "MainStory"
+chapter_label = "Chapter 2"
+objective_summary = "Inspect the Emergency Radio"
+trigger_kind = "ReadNote"
+trigger_target_id = "note_blackridge_radio"
+trigger_target_qty = 1
+next_quest_id = "ch3_whispering_woods"

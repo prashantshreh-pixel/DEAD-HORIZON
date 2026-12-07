@@ -1,5 +1,6 @@
 extends Node
-## Global game state, pause orchestration, noise events, and discovery registry.
+## Global game state, pause orchestration, noise events, discovery, weather,
+## notes archive, and Region/Quest registries.
 
 enum GameState {
 	MAIN_MENU,
@@ -9,20 +10,85 @@ enum GameState {
 	DEAD,
 }
 
+const REGIONS_DIR: String = "res://resources/regions"
+const QUESTS_DIR: String = "res://resources/quests"
+
 signal state_changed(new_state: GameState)
 signal noise_emitted(origin: Vector2, radius: float, source_tag: String)
 signal location_discovered(location_id: String, display_name: String)
 signal notification_requested(message: String, severity: String)
 signal container_open_requested(container: Node)
+signal weather_changed(new_weather: String)
+signal region_travel_requested(target_region_id: String, spawn_tag: String)
+signal region_changed(region_id: String, display_name: String)
+signal note_collected(note_id: String, title: String, body: String)
+signal quest_state_changed()
 
 var current_state: GameState = GameState.MAIN_MENU
-var current_region_id: String = "greenfield_village"
+var current_region_id: String = "01_greenfield_village"
+var current_weather: String = "Clear"
 var discovered_locations: Array[String] = []
+var visited_regions: Array[String] = ["01_greenfield_village"]
+var collected_notes: Array[Dictionary] = []
 var active_player: Node2D = null
+var cached_player_stats: Dictionary = {}
+
+## { region_id: RegionData }
+var region_registry: Dictionary = {}
+## { quest_id: QuestData }
+var quest_registry: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_registries()
+
+
+func _load_registries() -> void:
+	region_registry.clear()
+	quest_registry.clear()
+	for res in _load_resources_in_dir(REGIONS_DIR):
+		if res is RegionData and not res.region_id.is_empty():
+			region_registry[res.region_id] = res
+	for res in _load_resources_in_dir(QUESTS_DIR):
+		if res is QuestData and not res.quest_id.is_empty():
+			quest_registry[res.quest_id] = res
+
+
+func _load_resources_in_dir(dir_path: String) -> Array[Resource]:
+	var loaded: Array[Resource] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return loaded
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while not file_name.is_empty():
+		if not dir.current_is_dir():
+			var clean_name := file_name.trim_suffix(".remap")
+			if clean_name.ends_with(".tres") or clean_name.ends_with(".res"):
+				var res := ResourceLoader.load(dir_path.path_join(clean_name))
+				if res != null:
+					loaded.append(res)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	return loaded
+
+
+func get_region_data(region_id: String) -> RegionData:
+	return region_registry.get(region_id, null) as RegionData
+
+
+func get_current_region_name() -> String:
+	var data := get_region_data(current_region_id)
+	return data.display_name if data != null else current_region_id
+
+
+func get_ordered_regions() -> Array[RegionData]:
+	var list: Array[RegionData] = []
+	for r in region_registry.values():
+		list.append(r as RegionData)
+	list.sort_custom(func(a: RegionData, b: RegionData) -> bool: return a.region_number < b.region_number)
+	return list
 
 
 func set_state(new_state: GameState) -> void:
@@ -50,6 +116,40 @@ func emit_noise(origin: Vector2, radius: float, source_tag: String = "generic") 
 	noise_emitted.emit(origin, radius, source_tag)
 
 
+func set_weather(weather_name: String) -> void:
+	if current_weather == weather_name:
+		return
+	current_weather = weather_name
+	weather_changed.emit(current_weather)
+
+
+func set_active_region(region_id: String) -> void:
+	current_region_id = region_id
+	if not visited_regions.has(region_id):
+		visited_regions.append(region_id)
+	region_changed.emit(region_id, get_current_region_name())
+
+
+func request_region_travel(target_region_id: String, spawn_tag: String = "default") -> void:
+	region_travel_requested.emit(target_region_id, spawn_tag)
+
+
+func collect_note(note_id: String, title: String, body: String) -> bool:
+	for existing in collected_notes:
+		if str(existing.get("note_id", "")) == note_id:
+			notify("%s: Already logged in Journal [J]." % title, "info")
+			return false
+	collected_notes.append({
+		"note_id": note_id,
+		"title": title,
+		"body": body,
+		"day": TimeManager.current_day,
+	})
+	note_collected.emit(note_id, title, body)
+	notify("Journal Updated [J]: %s" % title, "loot")
+	return true
+
+
 func discover_location(location_id: String, display_name: String = "") -> bool:
 	if location_id.is_empty() or discovered_locations.has(location_id):
 		return false
@@ -65,8 +165,12 @@ func notify(message: String, severity: String = "info") -> void:
 
 
 func reset_run() -> void:
-	current_region_id = "greenfield_village"
+	current_region_id = "01_greenfield_village"
+	current_weather = "Clear"
 	discovered_locations.clear()
+	visited_regions = ["01_greenfield_village"]
+	collected_notes.clear()
+	cached_player_stats.clear()
 	InventoryManager.reset_inventory()
 	TimeManager.reset_clock()
 	set_state(GameState.PLAYING)
@@ -75,14 +179,29 @@ func reset_run() -> void:
 func serialize() -> Dictionary:
 	return {
 		"current_region_id": current_region_id,
+		"current_weather": current_weather,
 		"discovered_locations": discovered_locations.duplicate(),
+		"visited_regions": visited_regions.duplicate(),
+		"collected_notes": collected_notes.duplicate(true),
 	}
 
 
 func deserialize(data: Dictionary) -> void:
-	current_region_id = str(data.get("current_region_id", "greenfield_village"))
+	current_region_id = str(data.get("current_region_id", "01_greenfield_village"))
+	current_weather = str(data.get("current_weather", "Clear"))
 	discovered_locations.clear()
 	var raw_locs = data.get("discovered_locations", [])
 	if raw_locs is Array:
 		for loc in raw_locs:
 			discovered_locations.append(str(loc))
+	visited_regions.clear()
+	var raw_reg = data.get("visited_regions", ["01_greenfield_village"])
+	if raw_reg is Array:
+		for r in raw_reg:
+			visited_regions.append(str(r))
+	collected_notes.clear()
+	var raw_notes = data.get("collected_notes", [])
+	if raw_notes is Array:
+		for n in raw_notes:
+			if n is Dictionary:
+				collected_notes.append(n.duplicate(true))

@@ -80,17 +80,17 @@ flowchart LR
 
 ---
 
-### Milestone 3 — Survival Mechanics & Core HUD *(Next)*
-- [ ] Implement `player_stats.gd` & `survival_system.gd` (Health, Hunger, Thirst, Stamina decay/recovery + Fatigue/Infection extension hooks)
-- [ ] Wire food, water, and bandage consumption from Hotbar (`1–6`) & Inventory
-- [ ] Build `hud.tscn` (compact survival bars, quickbar, equipped weapon/durability, day/time readout)
-- [ ] Build `death_screen.tscn` with run stats and restart/reload options
+### Milestone 3 — Survival Mechanics & Core HUD *(Completed)*
+- [x] Implement `player_stats.gd` & `survival_system.gd` (Health, Hunger, Thirst, Stamina decay/recovery + Fatigue/Infection extension hooks)
+- [x] Wire food, water, and bandage consumption from Hotbar (`1–6`) & Inventory
+- [x] Build `hud.tscn` (compact survival bars, quickbar, equipped weapon/durability, day/time readout)
+- [x] Build `death_screen.tscn` with run stats and restart/reload options
 
 **Deliverable:** Complete survival pressure loop (starvation, dehydration, stamina management, healing, death).
 
 ---
 
-### Milestone 4 — Crafting, Melee Combat & Full Zombie AI *(Week 4)*
+### Milestone 4 — Crafting, Melee Combat & Full Zombie AI *(Next)*
 - [ ] Implement `crafting_system.gd` (atomic ingredient verification/removal, station check) & `crafting_ui.tscn`
 - [ ] Implement `player_combat.gd` + `combat_system.gd` (mouse-aimed melee arc, weapon damage/range/durability, dodge roll `Space`, hitstop & knockback)
 - [ ] Upgrade `zombie_ai.gd` to full 6-state FSM (`Idle → Suspicious → Investigating → Chasing → Attacking → Returning`)
@@ -140,7 +140,7 @@ flowchart LR
 
 ---
 
-### Milestone 8+ — Post-MVP Expansion Roadmap *(Week 8+)*
+### Milestone 8+ — Post-MVP Expansion Roadmap *(Foundation Built & Playable)*
 1. **World Expansion:** Interconnected chunk portals (`WorldManager`) unlocking **Whispering Woods → Ashford City → Ironworks District → Blackridge Military Zone**.
 2. **Zombie Variety & Noise Stealth:** Add **Runner**, **Brute**, and **Crawler** `.tres` + scenes; wire noise propagation from chopping, door breaking, gunfire, and generators.
 3. **Full 6-Stat Survival & Weather:** Enable **Fatigue** & **Infection** systems, antibiotics, warmth, and `WeatherManager` (Rain, Fog, Storm, Cold Nights).

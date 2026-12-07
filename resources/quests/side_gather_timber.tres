@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "side_gather_timber"
+title = "Prepare for Nightfall"
+description = "Gather timber from the pine trees around Greenfield Village so you can fortify and build campfires."
+quest_type = "SideQuest"
+chapter_label = "Side Objective"
+objective_summary = "Gather 6 Wood"
+trigger_kind = "CollectItem"
+trigger_target_id = "wood"
+trigger_target_qty = 6
+next_quest_id = ""

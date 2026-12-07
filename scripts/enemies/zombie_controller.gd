@@ -1,7 +1,7 @@
 class_name ZombieController
 extends CharacterBody2D
-## Zombie character body combining ZombieAI FSM, NavigationAgent2D, shamble visuals,
-## alert indicator badge, and optional F3 debug drawing.
+## Zombie character body supporting all 4 GDD archetypes (Walker, Runner, Brute, Crawler)
+## via EnemyData, ZombieAI FSM, NavigationAgent2D, lunge attack visuals, and F3 debug draw.
 
 @export var entity_id: String = "greenfield_walker_01"
 @export var enemy_data: EnemyData
@@ -15,16 +15,19 @@ extends CharacterBody2D
 var debug_draw_enabled: bool = false
 var _shamble_time: float = 0.0
 var _base_sprite_offset: Vector2 = Vector2(0, -40)
+var _lunge_tween: Tween = null
 
 
 func _ready() -> void:
 	add_to_group("enemies")
 	if enemy_data == null:
 		enemy_data = load("res://resources/enemies/walker.tres") as EnemyData
+	_apply_archetype_visuals()
 	if sprite != null:
 		_base_sprite_offset = sprite.offset
 	ai.setup(self, enemy_data, nav_agent, los_ray)
 	ai.state_changed.connect(_on_ai_state_changed)
+	ai.attack_performed.connect(_on_attack_performed)
 	_on_ai_state_changed(ai.current_state)
 
 
@@ -34,7 +37,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var desired_vel := ai.tick(delta)
-	velocity = velocity.move_toward(desired_vel, 480.0 * delta)
+	velocity = velocity.move_toward(desired_vel, 520.0 * delta)
 	move_and_slide()
 	_update_visuals(delta)
 	if debug_draw_enabled:
@@ -46,6 +49,35 @@ func set_debug_draw(enabled: bool) -> void:
 	queue_redraw()
 
 
+func _apply_archetype_visuals() -> void:
+	if sprite == null or enemy_data == null:
+		return
+	match enemy_data.archetype:
+		"Runner":
+			sprite.scale = Vector2(0.92, 0.96)
+			sprite.modulate = Color(1.08, 0.88, 0.86, 1.0)
+		"Brute":
+			sprite.scale = Vector2(1.26, 1.24)
+			sprite.modulate = Color(0.75, 0.82, 0.74, 1.0)
+		"Crawler":
+			sprite.scale = Vector2(1.04, 0.62)
+			sprite.modulate = Color(0.84, 0.86, 0.76, 1.0)
+		_:
+			sprite.scale = Vector2.ONE
+			sprite.modulate = Color.WHITE
+
+
+func _on_attack_performed(target: Node2D) -> void:
+	if sprite == null or target == null:
+		return
+	var dir := (target.global_position - global_position).normalized()
+	if _lunge_tween != null and _lunge_tween.is_valid():
+		_lunge_tween.kill()
+	_lunge_tween = create_tween()
+	_lunge_tween.tween_property(sprite, "position", dir * 8.0, 0.08)
+	_lunge_tween.tween_property(sprite, "position", Vector2.ZERO, 0.14)
+
+
 func _update_visuals(delta: float) -> void:
 	if sprite == null:
 		return
@@ -53,7 +85,7 @@ func _update_visuals(delta: float) -> void:
 		sprite.flip_h = velocity.x < 0.0
 	if velocity.length() > 8.0:
 		var chasing := ai.current_state == ZombieAI.State.CHASING
-		_shamble_time += delta * (9.5 if chasing else 5.5)
+		_shamble_time += delta * (10.5 if chasing else 5.5)
 		var bob := absf(sin(_shamble_time)) * (-2.6 if chasing else -1.5)
 		sprite.offset = _base_sprite_offset + Vector2(0.0, roundf(bob))
 		sprite.rotation_degrees = sin(_shamble_time) * (4.2 if chasing else 2.0)
@@ -66,7 +98,7 @@ func _on_ai_state_changed(new_state: ZombieAI.State) -> void:
 	if alert_label == null:
 		return
 	match new_state:
-		ZombieAI.State.CHASING:
+		ZombieAI.State.CHASING, ZombieAI.State.ATTACKING:
 			alert_label.text = "!"
 			alert_label.add_theme_color_override("font_color", Color("#B83B3B"))
 			alert_label.visible = true
