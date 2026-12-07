@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/zombie.tscn" id="7_zombie"]
 [ext_resource type="Resource" path="res://resources/loot_tables/greenfield_house_crate.tres" id="8_loot_house"]
 [ext_resource type="Resource" path="res://resources/loot_tables/greenfield_outdoor_crate.tres" id="9_loot_out"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/rock.tscn" id="10_rock"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -66,32 +67,56 @@ y_sort_enabled = true
 [node name="PineTree01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
 position = Vector2(-240, -105)
 
-[node name="PineTree02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
-position = Vector2(-310, 42)
-
-[node name="PineTree03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
-position = Vector2(235, -115)
-
-[node name="PineTree04" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
-position = Vector2(320, 26)
-
-[node name="PineTree05" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
-position = Vector2(-95, 255)
-
 [node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree01" index="2"]
 entity_id = "greenfield_tree_01"
+
+[node name="PineTree02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(-310, 42)
 
 [node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree02" index="2"]
 entity_id = "greenfield_tree_02"
 
+[node name="PineTree03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(235, -115)
+
 [node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree03" index="2"]
 entity_id = "greenfield_tree_03"
+
+[node name="PineTree04" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(320, 26)
 
 [node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree04" index="2"]
 entity_id = "greenfield_tree_04"
 
+[node name="PineTree05" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_tree")]
+position = Vector2(-95, 255)
+
 [node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PineTree05" index="2"]
 entity_id = "greenfield_tree_05"
+
+[node name="RockCluster01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("10_rock")]
+position = Vector2(-180, -28)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/RockCluster01" index="2"]
+entity_id = "greenfield_rock_01"
+
+[node name="RockCluster02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("10_rock")]
+position = Vector2(185, 68)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/RockCluster02" index="2"]
+entity_id = "greenfield_rock_02"
+
+[node name="RockCluster03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("10_rock")]
+position = Vector2(46, 262)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/RockCluster03" index="2"]
+entity_id = "greenfield_rock_03"
+
+[node name="RockCluster04" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("10_rock")]
+position = Vector2(-72, -230)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/RockCluster04" index="2"]
+entity_id = "greenfield_rock_04"
 
 [node name="IndoorCrate01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("5_crate")]
 position = Vector2(-62, -74)
@@ -131,6 +156,10 @@ position = Vector2(0, 56)
 [editable path="NavigationRegion2D/YSortEntities/Resources/PineTree03"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PineTree04"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PineTree05"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/RockCluster01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/RockCluster02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/RockCluster03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/RockCluster04"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/IndoorCrate01"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate01"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/OutdoorCrate02"]

@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/item_pickup.gd" id="1_pickup"]
+[ext_resource type="Script" path="res://scripts/interactables/interactable.gd" id="2_interact"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 28.0
+
+[node name="ItemPickup" type="Node2D"]
+script = ExtResource("1_pickup")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+position = Vector2(0, 2)
+color = Color(0.0705882, 0.0862745, 0.101961, 0.45)
+polygon = PackedVector2Array(-10, 0, -7, -4, 0, -5, 7, -4, 10, 0, 7, 4, 0, 5, -7, 4)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -10)
+scale = Vector2(0.85, 0.85)
+
+[node name="InteractZone" type="Area2D" parent="."]
+script = ExtResource("2_interact")
+prompt_action = "Pick up"
+prompt_offset = Vector2(0, -30)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("CircleShape2D_pickup")

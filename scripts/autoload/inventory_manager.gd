@@ -1,5 +1,6 @@
 extends Node
-## Slot + weight inventory, equipment slots, quickbar links, and Item/Recipe registries.
+## Slot + weight inventory, equipment slots, quickbar links, external container transfers,
+## and Item/Recipe registries.
 
 const DEFAULT_SLOT_COUNT: int = 20
 const QUICKBAR_SIZE: int = 6
@@ -20,6 +21,9 @@ signal equipment_changed(slot_name: String)
 signal weight_changed(current_weight: float, max_weight: float)
 signal item_added(item_id: String, quantity: int)
 signal item_removed(item_id: String, quantity: int)
+signal item_used(item_data: ItemData, slot_idx: int)
+signal quickbar_changed(selected_index: int)
+signal drop_requested(item_id: String, quantity: int, durability: int)
 
 ## Loaded from res://resources/items/*.tres -> { item_id: ItemData }
 var item_registry: Dictionary = {}
@@ -32,6 +36,7 @@ var slots: Array[Dictionary] = []
 var equipment: Dictionary = {}
 ## Indices into `slots` bound to hotkeys 1..6
 var quickbar_indices: Array[int] = [0, 1, 2, 3, 4, 5]
+var selected_quickbar_slot: int = 0
 
 
 func _ready() -> void:
@@ -80,7 +85,9 @@ func reset_inventory() -> void:
 	for eq_name in EQUIPMENT_SLOTS:
 		equipment[eq_name] = {}
 	quickbar_indices = [0, 1, 2, 3, 4, 5]
+	selected_quickbar_slot = 0
 	_emit_all_changed()
+	quickbar_changed.emit(selected_quickbar_slot)
 
 
 func get_item_data(item_id: String) -> ItemData:
@@ -130,40 +137,43 @@ func add_item(item_id: String, quantity: int = 1, durability: int = -1) -> int:
 	if data == null or quantity <= 0:
 		return quantity
 
+	var remaining := _insert_into_slot_array(slots, data, quantity, durability)
+	var added := quantity - remaining
+	if added > 0:
+		item_added.emit(item_id, added)
+		_emit_all_changed()
+	return remaining
+
+
+func _insert_into_slot_array(target: Array[Dictionary], data: ItemData, quantity: int, durability: int = -1) -> int:
 	var remaining := quantity
 	var stackable := data.is_stackable()
 
-	# 1. Fill existing stacks first
 	if stackable:
-		for i in range(slots.size()):
+		for i in range(target.size()):
 			if remaining <= 0:
 				break
-			var slot := slots[i]
-			if not slot.is_empty() and slot.get("item_id") == item_id:
+			var slot := target[i]
+			if not slot.is_empty() and slot.get("item_id") == data.item_id:
 				var space := data.max_stack - int(slot.get("quantity", 0))
 				if space > 0:
 					var to_add := mini(space, remaining)
 					slot["quantity"] = int(slot["quantity"]) + to_add
 					remaining -= to_add
 
-	# 2. Place remaining into empty slots
-	for i in range(slots.size()):
+	for i in range(target.size()):
 		if remaining <= 0:
 			break
-		if slots[i].is_empty():
+		if target[i].is_empty():
 			var to_add := mini(data.max_stack, remaining) if stackable else 1
 			var item_dur := durability if durability >= 0 else data.max_durability
-			slots[i] = {
-				"item_id": item_id,
+			target[i] = {
+				"item_id": data.item_id,
 				"quantity": to_add,
 				"durability": item_dur,
 			}
 			remaining -= to_add
 
-	var added := quantity - remaining
-	if added > 0:
-		item_added.emit(item_id, added)
-		_emit_all_changed()
 	return remaining
 
 
@@ -202,6 +212,40 @@ func remove_item(item_id: String, quantity: int = 1) -> bool:
 	return true
 
 
+func swap_or_merge_slots(from_idx: int, to_idx: int) -> bool:
+	if from_idx < 0 or from_idx >= slots.size() or to_idx < 0 or to_idx >= slots.size():
+		return false
+	if from_idx == to_idx:
+		return false
+	var src := slots[from_idx]
+	var dst := slots[to_idx]
+	if src.is_empty():
+		return false
+
+	# Merge if identical stackable item
+	if not dst.is_empty() and src.get("item_id") == dst.get("item_id"):
+		var data := get_item_data(str(src.get("item_id", "")))
+		if data != null and data.is_stackable():
+			var dst_qty := int(dst.get("quantity", 0))
+			var src_qty := int(src.get("quantity", 0))
+			var space := data.max_stack - dst_qty
+			if space > 0:
+				var moved := mini(space, src_qty)
+				dst["quantity"] = dst_qty + moved
+				if src_qty - moved <= 0:
+					slots[from_idx] = {}
+				else:
+					src["quantity"] = src_qty - moved
+				_emit_all_changed()
+				return true
+
+	# Otherwise swap slots
+	slots[from_idx] = dst
+	slots[to_idx] = src
+	_emit_all_changed()
+	return true
+
+
 func split_slot(slot_idx: int, split_qty: int = -1) -> bool:
 	if slot_idx < 0 or slot_idx >= slots.size():
 		return false
@@ -227,6 +271,26 @@ func split_slot(slot_idx: int, split_qty: int = -1) -> bool:
 	return true
 
 
+func drop_slot(slot_idx: int, amount: int = -1) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot := slots[slot_idx]
+	if slot.is_empty():
+		return false
+	var item_id := str(slot.get("item_id", ""))
+	var qty := int(slot.get("quantity", 0))
+	var dur := int(slot.get("durability", 0))
+	var drop_qty := qty if (amount <= 0 or amount >= qty) else amount
+	if drop_qty >= qty:
+		slots[slot_idx] = {}
+	else:
+		slot["quantity"] = qty - drop_qty
+	item_removed.emit(item_id, drop_qty)
+	_emit_all_changed()
+	drop_requested.emit(item_id, drop_qty, dur)
+	return true
+
+
 func clear_slot(slot_idx: int) -> Dictionary:
 	if slot_idx < 0 or slot_idx >= slots.size():
 		return {}
@@ -236,6 +300,34 @@ func clear_slot(slot_idx: int) -> Dictionary:
 		item_removed.emit(str(removed.get("item_id", "")), int(removed.get("quantity", 0)))
 		_emit_all_changed()
 	return removed
+
+
+func use_slot(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot := slots[slot_idx]
+	if slot.is_empty():
+		return false
+	var data := get_item_data(str(slot.get("item_id", "")))
+	if data == null:
+		return false
+
+	if data.is_equippable():
+		return equip_from_slot(slot_idx)
+
+	if data.is_consumable:
+		var qty := int(slot.get("quantity", 1))
+		if qty <= 1:
+			slots[slot_idx] = {}
+		else:
+			slot["quantity"] = qty - 1
+		item_removed.emit(data.item_id, 1)
+		item_used.emit(data, slot_idx)
+		_emit_all_changed()
+		GameManager.notify("Used %s." % data.display_name, "info")
+		return true
+
+	return false
 
 
 func equip_from_slot(slot_idx: int) -> bool:
@@ -254,6 +346,7 @@ func equip_from_slot(slot_idx: int) -> bool:
 	slots[slot_idx] = previous
 	equipment_changed.emit(target_eq)
 	_emit_all_changed()
+	GameManager.notify("Equipped %s." % data.display_name, "info")
 	return true
 
 
@@ -265,6 +358,7 @@ func unequip_slot(eq_slot_name: String) -> bool:
 		return false
 	var empty_idx := _find_first_empty_slot()
 	if empty_idx == -1:
+		GameManager.notify("Inventory is full — cannot unequip.", "warning")
 		return false
 	slots[empty_idx] = eq.duplicate()
 	equipment[eq_slot_name] = {}
@@ -278,6 +372,101 @@ func get_equipped_item_data(eq_slot_name: String) -> ItemData:
 	if eq.is_empty():
 		return null
 	return get_item_data(str(eq.get("item_id", "")))
+
+
+func select_quickbar(hotbar_idx: int) -> void:
+	if hotbar_idx < 0 or hotbar_idx >= QUICKBAR_SIZE:
+		return
+	selected_quickbar_slot = hotbar_idx
+	quickbar_changed.emit(selected_quickbar_slot)
+
+
+func bind_quickbar(hotbar_idx: int, slot_idx: int) -> void:
+	if hotbar_idx < 0 or hotbar_idx >= QUICKBAR_SIZE:
+		return
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+	quickbar_indices[hotbar_idx] = slot_idx
+	quickbar_changed.emit(selected_quickbar_slot)
+	inventory_changed.emit()
+
+
+func get_quickbar_slot_index(hotbar_idx: int) -> int:
+	if hotbar_idx < 0 or hotbar_idx >= quickbar_indices.size():
+		return -1
+	return quickbar_indices[hotbar_idx]
+
+
+func get_quickbar_slot(hotbar_idx: int) -> Dictionary:
+	var idx := get_quickbar_slot_index(hotbar_idx)
+	if idx < 0 or idx >= slots.size():
+		return {}
+	return slots[idx]
+
+
+func activate_quickbar(hotbar_idx: int) -> void:
+	select_quickbar(hotbar_idx)
+	var inv_idx := get_quickbar_slot_index(hotbar_idx)
+	if inv_idx >= 0 and inv_idx < slots.size() and not slots[inv_idx].is_empty():
+		use_slot(inv_idx)
+
+
+func transfer_to_external(slot_idx: int, ext_slots: Array[Dictionary]) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot := slots[slot_idx]
+	if slot.is_empty():
+		return false
+	var data := get_item_data(str(slot.get("item_id", "")))
+	if data == null:
+		return false
+	var qty := int(slot.get("quantity", 1))
+	var dur := int(slot.get("durability", data.max_durability))
+	var leftover := _insert_into_slot_array(ext_slots, data, qty, dur)
+	var moved := qty - leftover
+	if moved <= 0:
+		GameManager.notify("Container is full.", "warning")
+		return false
+	if leftover <= 0:
+		slots[slot_idx] = {}
+	else:
+		slot["quantity"] = leftover
+	item_removed.emit(data.item_id, moved)
+	_emit_all_changed()
+	return true
+
+
+func transfer_from_external(ext_idx: int, ext_slots: Array[Dictionary]) -> bool:
+	if ext_idx < 0 or ext_idx >= ext_slots.size():
+		return false
+	var ext_slot := ext_slots[ext_idx]
+	if ext_slot.is_empty():
+		return false
+	var item_id := str(ext_slot.get("item_id", ""))
+	var qty := int(ext_slot.get("quantity", 1))
+	var dur := int(ext_slot.get("durability", -1))
+	var leftover := add_item(item_id, qty, dur)
+	var moved := qty - leftover
+	if moved <= 0:
+		GameManager.notify("Inventory is full.", "warning")
+		return false
+	if leftover <= 0:
+		ext_slots[ext_idx] = {}
+	else:
+		ext_slot["quantity"] = leftover
+	return true
+
+
+func take_all_from_external(ext_slots: Array[Dictionary]) -> int:
+	var total_moved := 0
+	for i in range(ext_slots.size()):
+		if ext_slots[i].is_empty():
+			continue
+		var before_qty := int(ext_slots[i].get("quantity", 0))
+		if transfer_from_external(i, ext_slots):
+			var after_qty := int(ext_slots[i].get("quantity", 0)) if not ext_slots[i].is_empty() else 0
+			total_moved += (before_qty - after_qty)
+	return total_moved
 
 
 func _find_first_empty_slot() -> int:
@@ -297,6 +486,7 @@ func serialize() -> Dictionary:
 		"slots": slots.duplicate(true),
 		"equipment": equipment.duplicate(true),
 		"quickbar_indices": quickbar_indices.duplicate(),
+		"selected_quickbar_slot": selected_quickbar_slot,
 	}
 
 
@@ -316,4 +506,6 @@ func deserialize(data: Dictionary) -> void:
 	if raw_qb is Array and raw_qb.size() == QUICKBAR_SIZE:
 		for i in range(QUICKBAR_SIZE):
 			quickbar_indices[i] = int(raw_qb[i])
+	selected_quickbar_slot = clampi(int(data.get("selected_quickbar_slot", 0)), 0, QUICKBAR_SIZE - 1)
 	_emit_all_changed()
+	quickbar_changed.emit(selected_quickbar_slot)

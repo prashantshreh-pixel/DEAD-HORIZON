@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/prototype_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/interaction_prompt.gd" id="2_prompt"]
@@ -23,7 +23,7 @@ corner_radius_bottom_left = 3
 content_margin_left = 10.0
 content_margin_top = 5.0
 content_margin_right = 10.0
-content_margin_bottom = 5.0
+content_margin_bottom = 6.0
 bg_color = Color(0.0862745, 0.101961, 0.113725, 0.92)
 border_width_left = 1
 border_width_top = 1
@@ -35,13 +35,27 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.14, 0.17, 0.19, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
+bg_color = Color(0.788235, 0.533333, 0.258824, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [node name="PrototypeHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
 [node name="TopLeftPanel" type="PanelContainer" parent="."]
 offset_left = 16.0
 offset_top = 14.0
-offset_right = 468.0
+offset_right = 560.0
 offset_bottom = 68.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
@@ -53,19 +67,19 @@ theme_override_constants/separation = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
 theme_override_font_sizes/font_size = 15
-text = "DEAD HORIZON  —  Greenfield Village (Sprint 1)"
+text = "DEAD HORIZON  —  Greenfield Village (Milestone 2)"
 
 [node name="ControlsHint" type="Label" parent="TopLeftPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 0.85)
 theme_override_font_sizes/font_size = 12
-text = "WASD Move  |  Shift Sprint  |  E Interact  |  F3 Debug Overlay"
+text = "WASD Move | Shift Sprint | E / Hold E Gather | I Pack | 1-6 Hotbar | F3 Debug"
 
 [node name="TopRightPanel" type="PanelContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -286.0
+offset_left = -316.0
 offset_top = 14.0
 offset_right = -16.0
 offset_bottom = 68.0
@@ -89,7 +103,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
 theme_override_font_sizes/font_size = 12
-text = "Pack: 0 items  (0.0 / 35 kg)"
+text = "Pack [I]: 0 items  (0.0 / 35 kg)"
 horizontal_alignment = 2
 
 [node name="DebugLabel" type="Label" parent="."]
@@ -109,11 +123,24 @@ visible = false
 theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 script = ExtResource("2_prompt")
 
-[node name="PromptLabel" type="Label" parent="InteractionPrompt"]
+[node name="VBox" type="VBoxContainer" parent="InteractionPrompt"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PromptLabel" type="Label" parent="InteractionPrompt/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 1)
 theme_override_font_sizes/font_size = 13
 text = "[E] Interact"
+horizontal_alignment = 1
+
+[node name="GatherBar" type="ProgressBar" parent="InteractionPrompt/VBox"]
+visible = false
+custom_minimum_size = Vector2(140, 7)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+show_percentage = false
 
 [node name="ToastPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -123,10 +150,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -56.0
-offset_right = 260.0
-offset_bottom = -18.0
+offset_left = -280.0
+offset_top = -126.0
+offset_right = 280.0
+offset_bottom = -88.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -135,6 +162,26 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = ""
 horizontal_alignment = 1
+
+[node name="QuickbarPanel" type="PanelContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -196.0
+offset_top = -76.0
+offset_right = 196.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="QuickbarRow" type="HBoxContainer" parent="QuickbarPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1

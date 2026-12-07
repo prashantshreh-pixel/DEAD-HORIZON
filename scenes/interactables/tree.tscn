@@ -1,13 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/environment/props/pine_tree.png" id="1_tex"]
-[ext_resource type="Script" path="res://scripts/interactables/tree_interactable.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/interactables/resource_node.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/tree_stump.png" id="3_stump"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_trunk"]
 radius = 12.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
-radius = 34.0
+radius = 36.0
 
 [node name="PineTree" type="StaticBody2D"]
 collision_layer = 1
@@ -18,15 +19,26 @@ texture_filter = 1
 texture = ExtResource("1_tex")
 offset = Vector2(0, -54)
 
-[node name="TrunkCollision" type="CollisionShape2D" parent="."]
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
 position = Vector2(0, -2)
 shape = SubResource("CircleShape2D_trunk")
 
 [node name="InteractZone" type="Area2D" parent="."]
 script = ExtResource("2_script")
 display_name = "Pine Tree"
-prompt_action = "Check"
+prompt_action = "Chop"
 prompt_offset = Vector2(0, -86)
+resource_kind = "Wood"
+max_hits = 3
+gather_duration = 1.05
+primary_item_id = "wood"
+primary_yield_per_hit = 2
+bonus_item_id = "fiber"
+bonus_yield_chance = 0.75
+bonus_yield_qty = 1
+gather_noise_radius = 240.0
+depleted_texture = ExtResource("3_stump")
+chip_color = Color(0.431373, 0.313726, 0.219608, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
 shape = SubResource("CircleShape2D_interact")

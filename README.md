@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 1 (Sprint 1) Complete
+## Current Status — Milestone 2 (World Interaction & Inventory) Complete
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -29,6 +29,11 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - 5 Y-sorted pine trees & 3 searchable `LootTable`-backed supply crates (1 indoors, 2 outdoors)
   - Smooth 8-directional `PlayerController` with sprint noise emission, pixel-snapped `Camera2D`, and floating `[E]` interaction prompt
   - Patrolling Walker zombie with `ZombieAI` FSM, wall-occluded `RayCast2D` line-of-sight, noise investigation, `NavigationAgent2D` pathfinding, and `F3` debug overlay
+
+- **Milestone 2 (World Interaction & Inventory):**
+  - Timed hold-`[E]` gathering on 5 Pine Trees (`Wood` + `Fiber` → stump) & 4 Rock Clusters (`Stone` + `Scrap Metal` → rubble) with progress bar, hit-shake, particle chips, noise emission, tool speed bonus, and automatic navmesh rebake
+  - Interactive 12-slot `LootContainer` crates paired with dual-pane `ContainerUI` (click-to-transfer & **Take All**)
+  - Full 20-slot + weight `InventoryUI` (`I` / `Tab`) with 5 equipment slots, category filter tabs, drag-and-drop swap/stack-merge, item inspector, split, drop-to-world (`ItemPickup`), and 6-slot Quickbar binding (`1`–`6`)
 
 ## Getting Started
 

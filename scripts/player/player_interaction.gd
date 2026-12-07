@@ -1,12 +1,14 @@
 class_name PlayerInteraction
 extends Area2D
 ## Detects overlapping Interactable zones, highlights the nearest valid target,
-## and triggers interaction when the player presses E (`interact`).
+## handles instant [E] interactions and hold-[E] timed gathering.
 
 signal nearest_interactable_changed(interactable: Interactable)
+signal gather_progress_changed(progress: float, active: bool)
 
 var _candidates: Array[Interactable] = []
 var _current_target: Interactable = null
+var _is_holding_gather: bool = false
 
 
 func _ready() -> void:
@@ -18,11 +20,14 @@ func _ready() -> void:
 	area_exited.connect(_on_area_exited)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
+		_cancel_active_gather()
 		_set_current_target(null)
 		return
+
 	_refresh_nearest_target()
+	_process_hold_gather(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -30,15 +35,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact") and _current_target != null:
 		var actor := get_parent()
-		if _current_target.can_interact(actor):
+		if _current_target.can_interact(actor) and not _current_target.requires_hold_to_interact():
 			_current_target.interact(actor)
-			# Re-emit so prompt label refreshes immediately (e.g. Open -> Close Door, Search -> Empty)
 			nearest_interactable_changed.emit(_current_target)
 			get_viewport().set_input_as_handled()
 
 
 func get_current_target() -> Interactable:
 	return _current_target
+
+
+func _process_hold_gather(delta: float) -> void:
+	var actor := get_parent()
+	var is_moving := false
+	if actor is CharacterBody2D:
+		is_moving = (actor as CharacterBody2D).velocity.length() > 28.0
+
+	if _current_target != null and _current_target.requires_hold_to_interact() and Input.is_action_pressed("interact") and not is_moving:
+		_is_holding_gather = true
+		_current_target.advance_hold_interact(actor, delta)
+		gather_progress_changed.emit(_current_target.get_hold_progress(), true)
+		if not _current_target.can_interact(actor):
+			_cancel_active_gather()
+			_refresh_nearest_target()
+	else:
+		if _is_holding_gather:
+			_cancel_active_gather()
+
+
+func _cancel_active_gather() -> void:
+	if is_instance_valid(_current_target):
+		_current_target.cancel_hold_interact()
+	if _is_holding_gather:
+		_is_holding_gather = false
+		gather_progress_changed.emit(0.0, false)
 
 
 func _on_area_entered(area: Area2D) -> void:
@@ -76,6 +106,7 @@ func _refresh_nearest_target() -> void:
 func _set_current_target(next_target: Interactable) -> void:
 	if _current_target == next_target:
 		return
+	_cancel_active_gather()
 	if is_instance_valid(_current_target):
 		_current_target.set_highlighted(false)
 	_current_target = next_target

@@ -1,6 +1,6 @@
 class_name Interactable
 extends Area2D
-## Base interaction component for world props, containers, doors, and structures.
+## Base interaction component for world props, containers, doors, pickups, and resource nodes.
 
 signal interacted(actor: Node)
 
@@ -22,6 +22,22 @@ func _ready() -> void:
 
 func can_interact(_actor: Node) -> bool:
 	return interaction_enabled
+
+
+func requires_hold_to_interact() -> bool:
+	return false
+
+
+func get_hold_progress() -> float:
+	return 0.0
+
+
+func advance_hold_interact(_actor: Node, _delta: float) -> void:
+	pass
+
+
+func cancel_hold_interact() -> void:
+	pass
 
 
 func get_prompt_text() -> String:

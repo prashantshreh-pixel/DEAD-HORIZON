@@ -1,0 +1,44 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/props/rock_cluster.png" id="1_tex"]
+[ext_resource type="Script" path="res://scripts/interactables/resource_node.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/rock_rubble.png" id="3_rubble"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rock"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 36.0
+
+[node name="RockCluster" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1_tex")
+offset = Vector2(0, -14)
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -2)
+shape = SubResource("CircleShape2D_rock")
+
+[node name="InteractZone" type="Area2D" parent="."]
+script = ExtResource("2_script")
+display_name = "Rock"
+prompt_action = "Mine"
+prompt_offset = Vector2(0, -38)
+resource_kind = "Stone"
+max_hits = 3
+gather_duration = 1.15
+primary_item_id = "stone"
+primary_yield_per_hit = 2
+bonus_item_id = "scrap_metal"
+bonus_yield_chance = 0.25
+bonus_yield_qty = 1
+gather_noise_radius = 260.0
+depleted_texture = ExtResource("3_rubble")
+chip_color = Color(0.478431, 0.501961, 0.517647, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("CircleShape2D_interact")

@@ -336,6 +336,38 @@ def build_props() -> None:
                 rpx[x, y] = C["rust"] if r < 0.45 else (C["asphalt"] if r < 0.85 else C["steel"])
     save_img(roof, "assets/environment/buildings/house_roof_tile.png")
 
+    # 7. Depleted Tree Stump (96x128, pivot (48, 118))
+    stump_base = Image.new("RGBA", (96, 128), C["trans"])
+    ImageDraw.Draw(stump_base).ellipse([32, 110, 64, 123], fill=C["shadow"])
+    stump = Image.new("RGBA", (96, 128), C["trans"])
+    st_d = ImageDraw.Draw(stump)
+    st_d.rectangle([41, 102, 55, 118], fill=C["wood_dark"])
+    st_d.rectangle([43, 103, 51, 117], fill=C["wood_mid"])
+    st_d.polygon([(38, 117), (43, 112), (43, 118)], fill=C["wood_dark"])
+    st_d.polygon([(58, 117), (53, 112), (53, 118)], fill=C["wood_dark"])
+    st_d.ellipse([41, 99, 55, 106], fill=C["wood_light"])
+    st_d.ellipse([44, 101, 52, 104], fill=C["amber"])
+    stump = add_outline(stump)
+    stump_base.alpha_composite(stump)
+    save_img(stump_base, "assets/environment/props/tree_stump.png")
+
+    # 8. Depleted Rock Rubble (64x48, pivot (32, 38))
+    rubble_base = Image.new("RGBA", (64, 48), C["trans"])
+    ImageDraw.Draw(rubble_base).ellipse([14, 32, 50, 43], fill=C["shadow"])
+    rubble = Image.new("RGBA", (64, 48), C["trans"])
+    rb_d = ImageDraw.Draw(rubble)
+    for pts, col in [
+        ([(18, 37), (22, 31), (29, 32), (30, 38)], C["asphalt"]),
+        ([(32, 39), (35, 33), (44, 34), (46, 39)], C["asphalt_dark"]),
+        ([(25, 34), (29, 29), (35, 31), (34, 36)], C["concrete"]),
+        ([(40, 35), (44, 31), (48, 34), (45, 37)], C["concrete_light"]),
+    ]:
+        rb_d.polygon(pts, fill=col)
+    rubble = add_outline(rubble)
+    rubble_base.alpha_composite(rubble)
+    save_img(rubble_base, "assets/environment/props/rock_rubble.png")
+
+
 
 def build_item_icons() -> None:
     """12 crisp 32x32 pixel inventory icons matching docs/VISUAL_IDENTITY.md."""
@@ -457,7 +489,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 21 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 23 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

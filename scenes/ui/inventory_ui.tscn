@@ -1,0 +1,246 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/inventory_ui.gd" id="1_inv"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_window"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.0862745, 0.101961, 0.113725, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.211765, 0.254902, 0.278431, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.113725, 0.133333, 0.14902, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.211765, 0.254902, 0.278431, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="InventoryUI" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_inv")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.06, 0.62)
+
+[node name="Center" type="CenterContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="PanelContainer" parent="RootControl/Center"]
+custom_minimum_size = Vector2(860, 480)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_window")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/Center/Window"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="RootControl/Center/Window/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="RootControl/Center/Window/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 20
+text = "SURVIVOR PACK & EQUIPMENT"
+
+[node name="BtnClose" type="Button" parent="RootControl/Center/Window/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Close [I / Esc]"
+
+[node name="FilterBar" type="HBoxContainer" parent="RootControl/Center/Window/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BodyRow" type="HBoxContainer" parent="RootControl/Center/Window/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="EquipmentPanel" type="PanelContainer" parent="RootControl/Center/Window/VBox/BodyRow"]
+custom_minimum_size = Vector2(185, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/EquipmentPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EqTitle" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/EquipmentPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 13
+text = "EQUIPMENT (Click to Unequip)"
+
+[node name="EquipmentList" type="VBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/EquipmentPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PackPanel" type="PanelContainer" parent="RootControl/Center/Window/VBox/BodyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/PackPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SlotGrid" type="GridContainer" parent="RootControl/Center/Window/VBox/BodyRow/PackPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="WeightBox" type="VBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/PackPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WeightLabel" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/PackPanel/VBox/WeightBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Weight: 0.0 / 35 kg"
+
+[node name="WeightBar" type="ProgressBar" parent="RootControl/Center/Window/VBox/BodyRow/PackPanel/VBox/WeightBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+max_value = 35.0
+show_percentage = false
+
+[node name="InspectorPanel" type="PanelContainer" parent="RootControl/Center/Window/VBox/BodyRow"]
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopRow" type="HBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="InspectorIcon" type="TextureRect" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/TopRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="InspectorName" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 1)
+theme_override_font_sizes/font_size = 15
+text = "Select an item"
+autowrap_mode = 2
+
+[node name="InspectorMeta" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+autowrap_mode = 2
+
+[node name="InspectorDesc" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 0.85)
+theme_override_font_sizes/font_size = 12
+text = ""
+autowrap_mode = 2
+
+[node name="ActionRow1" type="HBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnUse" type="Button" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/ActionRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Use"
+
+[node name="BtnSplit" type="Button" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/ActionRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Split"
+
+[node name="ActionRow2" type="HBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnDropOne" type="Button" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/ActionRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Drop 1"
+
+[node name="BtnDropAll" type="Button" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox/ActionRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Drop Stack"
+
+[node name="HotbarLabel" type="Label" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 0.75)
+theme_override_font_sizes/font_size = 11
+text = "Bind Selected Slot to Hotbar:"
+
+[node name="HotbarBindRow" type="HBoxContainer" parent="RootControl/Center/Window/VBox/BodyRow/InspectorPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4

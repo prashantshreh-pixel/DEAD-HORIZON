@@ -69,18 +69,18 @@ flowchart LR
 
 ---
 
-### Milestone 2 — World Interaction, Gathering & Inventory *(Next)*
-- [ ] Implement timed gathering on trees (`Wood`/`Fiber`) & rocks (`Stone`) with progress ring, hit-shake, and depletion + navmesh rebake
-- [ ] Implement `LootContainer` rolling `LootTable` resources on first search
-- [ ] Build `inventory_ui.tscn` (20 slots, weight bar, category filters, stack/split/drop/equip/use, 6-slot Quickbar)
-- [ ] Build `container_ui.tscn` for transferring items between world crates and player inventory
-- [ ] Add world `item_pickup.tscn` for dropped items
+### Milestone 2 — World Interaction, Gathering & Inventory *(Completed)*
+- [x] Implement timed gathering on trees (`Wood`/`Fiber`) & rocks (`Stone`) with progress ring, hit-shake, and depletion + navmesh rebake
+- [x] Implement `LootContainer` rolling `LootTable` resources on first search
+- [x] Build `inventory_ui.tscn` (20 slots, weight bar, category filters, stack/split/drop/equip/use, 6-slot Quickbar)
+- [x] Build `container_ui.tscn` for transferring items between world crates and player inventory
+- [x] Add world `item_pickup.tscn` for dropped items
 
 **Deliverable:** Gather resources, loot crates, and manage inventory/weight seamlessly.
 
 ---
 
-### Milestone 3 — Survival Mechanics & Core HUD *(Week 3)*
+### Milestone 3 — Survival Mechanics & Core HUD *(Next)*
 - [ ] Implement `player_stats.gd` & `survival_system.gd` (Health, Hunger, Thirst, Stamina decay/recovery + Fatigue/Infection extension hooks)
 - [ ] Wire food, water, and bandage consumption from Hotbar (`1–6`) & Inventory
 - [ ] Build `hud.tscn` (compact survival bars, quickbar, equipped weapon/durability, day/time readout)

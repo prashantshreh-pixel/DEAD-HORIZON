@@ -2,7 +2,9 @@
 class_name WorldManager
 extends Node2D
 ## Orchestrates the Greenfield Village isometric TileMapLayers, runtime NavigationRegion2D
-## obstacle baking, camera bounds, and world-level debug visibility.
+## obstacle baking, world item pickup spawning, camera bounds, and debug visibility.
+
+const ITEM_PICKUP_SCENE: PackedScene = preload("res://scenes/interactables/item_pickup.tscn")
 
 const TILE_GRASS := Vector2i(0, 0)
 const TILE_OVERGROWN := Vector2i(1, 0)
@@ -20,6 +22,7 @@ const NAV_HALF_EXTENT := Vector2(640.0, 390.0)
 @onready var nav_region: NavigationRegion2D = $NavigationRegion2D
 @onready var ground_layer: TileMapLayer = $NavigationRegion2D/GroundLayer
 @onready var road_layer: TileMapLayer = $NavigationRegion2D/RoadLayer
+@onready var resources_container: Node2D = $NavigationRegion2D/YSortEntities/Resources
 @onready var player: PlayerController = $NavigationRegion2D/YSortEntities/Player
 @onready var abandoned_house: Node2D = $NavigationRegion2D/YSortEntities/Buildings/AbandonedHouse
 
@@ -31,8 +34,11 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 
+	add_to_group("world_manager")
 	_setup_camera_bounds()
 	_connect_world_interactables()
+	if not InventoryManager.drop_requested.is_connected(_on_inventory_drop_requested):
+		InventoryManager.drop_requested.connect(_on_inventory_drop_requested)
 	call_deferred("_initialize_navigation")
 
 
@@ -40,6 +46,17 @@ func rebake_navigation() -> void:
 	if Engine.is_editor_hint() or nav_region == null:
 		return
 	call_deferred("_bake_nav_deferred")
+
+
+func spawn_item_pickup(item_id: String, quantity: int, durability: int, world_pos: Vector2) -> void:
+	if Engine.is_editor_hint() or resources_container == null or ITEM_PICKUP_SCENE == null:
+		return
+	var pickup := ITEM_PICKUP_SCENE.instantiate() as ItemPickup
+	if pickup == null:
+		return
+	pickup.position = resources_container.to_local(world_pos)
+	resources_container.add_child(pickup)
+	pickup.configure(item_id, quantity, durability)
 
 
 func toggle_debug() -> bool:
@@ -54,6 +71,15 @@ func get_player_interaction() -> PlayerInteraction:
 	if player != null:
 		return player.interaction
 	return null
+
+
+func _on_inventory_drop_requested(item_id: String, quantity: int, durability: int) -> void:
+	var drop_origin := player.global_position if player != null else Vector2.ZERO
+	var jitter := Vector2(randf_range(-16.0, 16.0), randf_range(8.0, 18.0))
+	spawn_item_pickup(item_id, quantity, durability, drop_origin + jitter)
+	var data := InventoryManager.get_item_data(item_id)
+	if data != null:
+		GameManager.notify("Dropped %s x%d." % [data.display_name, quantity], "info")
 
 
 func _paint_greenfield_village() -> void:
@@ -71,7 +97,6 @@ func _paint_greenfield_village() -> void:
 			var edge_dist := maxi(absi(x) - (MAP_HALF_COLS - 3), absi(y) - (MAP_HALF_ROWS - 5))
 			var r := rng.randf()
 
-			# Perimeter forest moss, interior grass/overgrown mix
 			var ground_tile := TILE_GRASS
 			if edge_dist >= 0:
 				ground_tile = TILE_FOREST_MOSS if r < 0.72 else TILE_OVERGROWN
@@ -80,17 +105,14 @@ func _paint_greenfield_village() -> void:
 			elif r > 0.965:
 				ground_tile = TILE_PUDDLE
 
-			# Dirt path leading from house front porch (y = 0) down to road (y = 8)
 			if absi(x) <= 1 and y >= 0 and y <= 8:
 				ground_tile = TILE_DIRT
 
-			# Concrete foundation apron around abandoned house
 			if x >= -2 and x <= 2 and y >= -10 and y <= 0:
 				ground_tile = TILE_CONCRETE
 
 			ground_layer.set_cell(cell, 0, ground_tile)
 
-			# Cracked asphalt village road running across Greenfield Village (y = 8..12)
 			if y >= 8 and y <= 12:
 				road_layer.set_cell(cell, 0, TILE_ASPHALT)
 

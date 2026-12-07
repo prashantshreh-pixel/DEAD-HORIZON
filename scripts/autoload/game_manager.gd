@@ -13,6 +13,7 @@ signal state_changed(new_state: GameState)
 signal noise_emitted(origin: Vector2, radius: float, source_tag: String)
 signal location_discovered(location_id: String, display_name: String)
 signal notification_requested(message: String, severity: String)
+signal container_open_requested(container: Node)
 
 var current_state: GameState = GameState.MAIN_MENU
 var current_region_id: String = "greenfield_village"
