@@ -504,6 +504,17 @@ def build_item_icons() -> None:
         d.line([(13, 17), (19, 17)], fill=C["crimson"], width=2)
         d.line([(16, 14), (16, 20)], fill=C["crimson"], width=2)
 
+
+    # 15. Wooden Barricade Kit
+    def d_barricade(d):
+        d.rectangle([6, 8, 10, 26], fill=C["wood_dark"])
+        d.rectangle([22, 8, 26, 26], fill=C["wood_dark"])
+        for y in (10, 16, 22):
+            d.rectangle([4, y, 28, y + 3], fill=C["wood_mid"])
+            d.line([(5, y), (27, y)], fill=C["wood_light"])
+        d.rectangle([8, 11, 10, 13], fill=C["steel_light"])
+        d.rectangle([22, 17, 24, 19], fill=C["steel_light"])
+
     items = [
         ("wood", d_wood),
         ("stone", d_stone),
@@ -519,6 +530,7 @@ def build_item_icons() -> None:
         ("storage_crate_kit", d_crate_icon),
         ("wild_berries", d_berries),
         ("antibiotics", d_antibiotics),
+        ("barricade_kit", d_barricade),
     ]
     for name, fn in items:
         make_icon(name, fn)
@@ -530,7 +542,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 27 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 28 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,9 @@ extends CanvasLayer
 @onready var toast_label: Label = %ToastLabel
 @onready var interaction_prompt: InteractionPrompt = %InteractionPrompt
 @onready var quickbar_row: HBoxContainer = %QuickbarRow
+@onready var weapon_icon: TextureRect = %WeaponIcon
+@onready var weapon_name_lbl: Label = %WeaponName
+@onready var weapon_meta_lbl: Label = %WeaponMeta
 
 @onready var hp_bar: ProgressBar = %HPBar
 @onready var hp_val: Label = %HPVal
@@ -47,6 +50,7 @@ func _ready() -> void:
 	GameManager.quest_state_changed.connect(_refresh_objective)
 	InventoryManager.inventory_changed.connect(_refresh_inventory_hud)
 	InventoryManager.quickbar_changed.connect(_on_quickbar_changed)
+	InventoryManager.equipment_changed.connect(_on_equipment_changed)
 	_refresh_inventory_hud()
 	_refresh_region_weather()
 
@@ -196,9 +200,33 @@ func _on_quickbar_changed(_selected_idx: int) -> void:
 	_refresh_quickbar()
 
 
+func _on_equipment_changed(_slot_name: String) -> void:
+	_refresh_weapon_badge()
+
+
 func _refresh_inventory_hud() -> void:
 	_update_bag_summary()
 	_refresh_quickbar()
+	_refresh_weapon_badge()
+
+
+func _refresh_weapon_badge() -> void:
+	var eq := InventoryManager.get_equipped_slot_dict("MainHand")
+	if eq.is_empty():
+		weapon_icon.texture = null
+		weapon_name_lbl.text = "Unarmed Shove"
+		weapon_meta_lbl.text = "LMB: 9 DMG  |  Space: Dodge"
+		return
+	var data := InventoryManager.get_item_data(str(eq.get("item_id", "")))
+	if data == null:
+		return
+	weapon_icon.texture = data.icon
+	weapon_name_lbl.text = data.display_name
+	var dur := int(eq.get("durability", data.max_durability))
+	if data.max_durability > 0:
+		weapon_meta_lbl.text = "DMG %.0f  |  DUR %d/%d" % [data.melee_damage, dur, data.max_durability]
+	else:
+		weapon_meta_lbl.text = "DMG %.0f" % data.melee_damage
 
 
 func _refresh_quickbar() -> void:

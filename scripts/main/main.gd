@@ -5,8 +5,10 @@ extends Node
 @onready var world_container: Node2D = $WorldContainer
 @onready var weather_manager: WeatherManager = $WeatherManager
 @onready var quest_system: QuestSystem = $QuestSystem
+@onready var crafting_system: CraftingSystem = $CraftingSystem
 @onready var hud: CanvasLayer = $PrototypeHUD
 @onready var inventory_ui: CanvasLayer = $InventoryUI
+@onready var crafting_ui: CanvasLayer = $CraftingUI
 @onready var container_ui: CanvasLayer = $ContainerUI
 @onready var journal_ui: CanvasLayer = $JournalUI
 @onready var world_map_ui: CanvasLayer = $WorldMapUI
@@ -26,6 +28,7 @@ func _ready() -> void:
 
 	hud.call("bind_quest_system", quest_system)
 	journal_ui.call("bind_quest_system", quest_system)
+	crafting_ui.call("bind_crafting_system", crafting_system)
 
 	GameManager.container_open_requested.connect(_on_container_open_requested)
 	GameManager.region_travel_requested.connect(_on_region_travel_requested)
@@ -123,6 +126,9 @@ func _close_all_modals() -> bool:
 	if inventory_ui.visible:
 		inventory_ui.call("close_inventory")
 		closed_any = true
+	if crafting_ui.visible:
+		crafting_ui.call("close_crafting")
+		closed_any = true
 	if journal_ui.visible:
 		journal_ui.call("close_journal")
 		closed_any = true
@@ -151,6 +157,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_all_modals()
 		if not was_open:
 			inventory_ui.call("open_inventory")
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("toggle_crafting"):
+		var was_open := crafting_ui.visible
+		_close_all_modals()
+		if not was_open:
+			crafting_ui.call("open_crafting", [])
 		get_viewport().set_input_as_handled()
 		return
 

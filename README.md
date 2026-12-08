@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 3 (Survival Mechanics) + Phase 3 Expansion Foundation Complete
+## Current Status — Milestone 4 (Crafting, Melee Combat & Zombie FSM) Complete
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -42,6 +42,11 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - Data-driven 5-Region world architecture (`RegionData` for `01_greenfield_village` → `05_blackridge_military`) + interactive **World Map (`M`)**
   - Seamless `RegionPortal` travel into playable **Region 02 — Whispering Woods** (dense pine forest, Hunter Camp Cache, fast **Runner** & lurking **Crawler** variants)
   - All 4 zombie archetypes (`walker.tres`, `runner.tres`, `brute.tres`, `crawler.tres`), dynamic `WeatherManager` (`Clear` / `Fog` / `Rain` / `Storm` with `F4` cycle + Day/Night `CanvasModulate`), and `QuestSystem` + environmental notes/Emergency Radio + **Journal (`J`)**
+
+- **Milestone 4 (Crafting, Melee Combat & Full Zombie FSM):**
+  - Data-driven atomic `CraftingSystem` + Overgrown Twilight **Crafting UI (`C`)** with tier filters (`Hand`, `Workbench`, `Workshop`), live ingredient checklist, timed craft bar, and 6 starter recipes (`Bandage`, `Wooden Spear`, `Campfire`, `Improvised Axe`, `Storage Crate`, `Wooden Barricade`)
+  - Mouse-aimed melee combat (`Left Click`) with visible slash arcs, weapon reach/damage/stamina costs, weapon durability depletion & breakage, HUD **Equipped Weapon Badge**, camera shake, floating damage numbers, and invulnerable **Dodge Roll (`Space`)**
+  - Full 6-state `ZombieAI` FSM (`IDLE → SUSPICIOUS → INVESTIGATING → CHASING → ATTACKING → RETURNING`) with attack windup telegraph, overhead health bar, knockback resistance, hit particles, collapse death animation, and scavenging loot drops
 
 ## Getting Started
 

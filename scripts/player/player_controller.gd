@@ -1,7 +1,7 @@
 class_name PlayerController
 extends CharacterBody2D
 ## 8-directional smooth isometric player controller with stamina-gated sprint,
-## PlayerStats + SurvivalSystem integration, hit flash, and pixel-snapped camera.
+## melee combat + dodge roll, PlayerStats + SurvivalSystem, and pixel-snapped camera shake.
 
 @export_group("Movement")
 @export var walk_speed: float = 115.0
@@ -20,6 +20,7 @@ extends CharacterBody2D
 @onready var interaction: PlayerInteraction = $InteractionArea
 @onready var stats: PlayerStats = $PlayerStats
 @onready var survival: SurvivalSystem = $SurvivalSystem
+@onready var combat: PlayerCombat = $PlayerCombat
 
 var facing_direction: Vector2 = Vector2.DOWN
 var is_sprinting: bool = false
@@ -28,6 +29,7 @@ var _walk_bob_time: float = 0.0
 var _sprint_noise_timer: float = 0.0
 var _base_sprite_offset: Vector2 = Vector2(0, -40)
 var _flash_tween: Tween = null
+var _shake_intensity: float = 0.0
 
 
 func _ready() -> void:
@@ -41,10 +43,25 @@ func _ready() -> void:
 			stats.deserialize(GameManager.cached_player_stats)
 
 
+func is_invulnerable() -> bool:
+	return combat != null and combat.is_invulnerable
+
+
+func shake_camera(intensity: float = 4.0) -> void:
+	_shake_intensity = maxf(_shake_intensity, intensity)
+
+
 func _physics_process(delta: float) -> void:
+	_update_camera_shake(delta)
 	if not GameManager.is_gameplay_active() or (stats != null and stats.is_dead):
 		is_sprinting = false
 		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+		move_and_slide()
+		return
+
+	if combat != null and combat.is_dodging:
+		is_sprinting = false
+		velocity = combat.dodge_velocity
 		move_and_slide()
 		return
 
@@ -84,7 +101,9 @@ func set_camera_bounds(bounds: Rect2i) -> void:
 	camera.limit_bottom = bounds.position.y + bounds.size.y
 
 
-func _on_damaged(_amount: float, _cause: String) -> void:
+func _on_damaged(amount: float, _cause: String) -> void:
+	shake_camera(5.0)
+	CombatSystem.spawn_floating_text(self, global_position, "-%d" % int(roundf(amount)), Color("#E06666"))
 	if sprite == null:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
@@ -92,6 +111,20 @@ func _on_damaged(_amount: float, _cause: String) -> void:
 	sprite.modulate = Color(1.4, 0.45, 0.45, 1.0)
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.22)
+
+
+func _update_camera_shake(delta: float) -> void:
+	if camera == null:
+		return
+	if _shake_intensity > 0.15:
+		camera.offset = Vector2(
+			roundf(randf_range(-_shake_intensity, _shake_intensity)),
+			roundf(randf_range(-_shake_intensity, _shake_intensity))
+		)
+		_shake_intensity = lerpf(_shake_intensity, 0.0, clampf(delta * 16.0, 0.0, 1.0))
+	else:
+		_shake_intensity = 0.0
+		camera.offset = Vector2.ZERO
 
 
 func _update_visuals(delta: float) -> void:

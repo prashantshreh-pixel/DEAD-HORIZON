@@ -1,6 +1,7 @@
 class_name ZombieAI
 extends Node
-## 6-state Finite State Machine for DEAD HORIZON zombies (Walker, Runner, Brute, Crawler).
+## Complete 6-state Finite State Machine for DEAD HORIZON infected:
+## IDLE -> SUSPICIOUS -> INVESTIGATING -> CHASING -> ATTACKING -> RETURNING.
 
 enum State {
 	IDLE,
@@ -12,7 +13,11 @@ enum State {
 }
 
 signal state_changed(new_state: State)
+signal attack_windup_started(target: Node2D)
 signal attack_performed(target: Node2D)
+
+const SUSPICIOUS_PAUSE_SEC: float = 0.65
+const ATTACK_WINDUP_SEC: float = 0.22
 
 var current_state: State = State.IDLE
 var home_position: Vector2 = Vector2.ZERO
@@ -26,10 +31,13 @@ var _los_ray: RayCast2D = null
 
 var _wander_timer: float = 2.0
 var _wander_target: Vector2 = Vector2.ZERO
-var _lost_sight_timer: float = 0.0
+var _suspicious_timer: float = 0.0
 var _investigate_timer: float = 0.0
+var _lost_sight_timer: float = 0.0
 var _repath_timer: float = 0.0
 var _attack_cooldown_timer: float = 0.0
+var _attack_windup_timer: float = 0.0
+var _is_winding_up: bool = false
 
 
 func setup(controller: CharacterBody2D, data: EnemyData, nav_agent: NavigationAgent2D, los_ray: RayCast2D) -> void:
@@ -41,6 +49,17 @@ func setup(controller: CharacterBody2D, data: EnemyData, nav_agent: NavigationAg
 	_wander_target = home_position
 	if not GameManager.noise_emitted.is_connected(_on_noise_emitted):
 		GameManager.noise_emitted.connect(_on_noise_emitted)
+
+
+func alert_to_attacker(attacker: Node2D) -> void:
+	if attacker == null:
+		return
+	tracked_player = attacker
+	target_position = attacker.global_position
+	_lost_sight_timer = 0.0
+	_is_winding_up = false
+	_set_nav_target(target_position)
+	_set_state(State.CHASING)
 
 
 func get_state_name() -> String:
@@ -89,7 +108,9 @@ func tick(delta: float) -> Vector2:
 	match current_state:
 		State.IDLE:
 			return _tick_idle(delta)
-		State.SUSPICIOUS, State.INVESTIGATING:
+		State.SUSPICIOUS:
+			return _tick_suspicious(delta)
+		State.INVESTIGATING:
 			return _tick_investigating(delta)
 		State.CHASING:
 			return _tick_chasing(delta, can_see)
@@ -115,9 +136,18 @@ func _tick_idle(delta: float) -> Vector2:
 	return _steer_along_nav(_enemy_data.walk_speed * 0.55)
 
 
+func _tick_suspicious(delta: float) -> Vector2:
+	_suspicious_timer -= delta
+	if _suspicious_timer <= 0.0:
+		_investigate_timer = 2.6
+		_set_nav_target(target_position)
+		_set_state(State.INVESTIGATING)
+	return Vector2.ZERO
+
+
 func _tick_investigating(delta: float) -> Vector2:
-	_investigate_timer -= delta
 	if _nav_agent.is_navigation_finished() or _controller.global_position.distance_to(target_position) <= 18.0:
+		_investigate_timer -= delta
 		if _investigate_timer <= 0.0:
 			_set_state(State.RETURNING)
 			_set_nav_target(home_position)
@@ -143,6 +173,7 @@ func _tick_chasing(delta: float, can_see: bool) -> Vector2:
 		target_position = tracked_player.global_position
 
 	if dist_to_player <= _enemy_data.attack_range:
+		_is_winding_up = false
 		_set_state(State.ATTACKING)
 		return Vector2.ZERO
 
@@ -154,30 +185,47 @@ func _tick_chasing(delta: float, can_see: bool) -> Vector2:
 	return _steer_along_nav(_enemy_data.chase_speed)
 
 
-func _tick_attacking(_delta: float) -> Vector2:
+func _tick_attacking(delta: float) -> Vector2:
 	if tracked_player == null or not is_instance_valid(tracked_player):
+		_is_winding_up = false
 		_set_state(State.RETURNING)
 		return Vector2.ZERO
 
 	var dist := _controller.global_position.distance_to(tracked_player.global_position)
-	if dist > _enemy_data.attack_range * 1.25:
+	if not _is_winding_up and dist > _enemy_data.attack_range * 1.25:
 		_set_state(State.CHASING)
 		return Vector2.ZERO
 
+	if _is_winding_up:
+		_attack_windup_timer -= delta
+		if _attack_windup_timer <= 0.0:
+			_is_winding_up = false
+			_attack_cooldown_timer = _enemy_data.attack_cooldown
+			_deliver_bite(tracked_player)
+		return Vector2.ZERO
+
 	if _attack_cooldown_timer <= 0.0:
-		_attack_cooldown_timer = _enemy_data.attack_cooldown
-		_deliver_bite(tracked_player)
+		_is_winding_up = true
+		_attack_windup_timer = ATTACK_WINDUP_SEC
+		attack_windup_started.emit(tracked_player)
 
 	return Vector2.ZERO
 
 
 func _deliver_bite(target: Node2D) -> void:
 	attack_performed.emit(target)
+	if target == null or not is_instance_valid(target):
+		return
+	if _controller.global_position.distance_to(target.global_position) > _enemy_data.attack_range * 1.45:
+		return
 	if target is PlayerController:
-		var p_stats: PlayerStats = (target as PlayerController).stats
-		if p_stats != null:
+		var pc := target as PlayerController
+		if pc.is_invulnerable():
+			CombatSystem.spawn_floating_text(pc, pc.global_position, "DODGED!", Color("#C98842"))
+			return
+		if pc.stats != null:
 			var inf_gain := randf_range(12.0, 22.0) if randf() <= _enemy_data.infection_chance else 0.0
-			p_stats.apply_damage(_enemy_data.attack_damage, "%s Attack" % _enemy_data.display_name, inf_gain)
+			pc.stats.apply_damage(_enemy_data.attack_damage, "%s Attack" % _enemy_data.display_name, inf_gain)
 
 
 func _tick_returning(_delta: float) -> Vector2:
@@ -221,8 +269,7 @@ func _on_noise_emitted(origin: Vector2, radius: float, _source_tag: String) -> v
 	var hearing_range := radius * _enemy_data.hearing_multiplier
 	if _controller.global_position.distance_to(origin) <= hearing_range:
 		target_position = origin
-		_investigate_timer = 2.6
-		_set_nav_target(origin)
+		_suspicious_timer = SUSPICIOUS_PAUSE_SEC
 		_set_state(State.SUSPICIOUS)
 
 

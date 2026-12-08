@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/zombie_controller.gd" id="1_ctrl"]
 [ext_resource type="Resource" path="res://resources/enemies/walker.tres" id="2_data"]
@@ -7,6 +7,20 @@
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.09, 0.1, 0.12, 0.85)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.721569, 0.231373, 0.231373, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
 
 [node name="WalkerZombie" type="CharacterBody2D"]
 collision_layer = 4
@@ -37,9 +51,20 @@ script = ExtResource("4_ai")
 [node name="AlertBadge" type="Label" parent="."]
 visible = false
 offset_left = -12.0
-offset_top = -84.0
+offset_top = -92.0
 offset_right = 12.0
-offset_bottom = -58.0
+offset_bottom = -66.0
 theme_override_font_sizes/font_size = 20
 text = "!"
 horizontal_alignment = 1
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+visible = false
+offset_left = -20.0
+offset_top = -66.0
+offset_right = 20.0
+offset_bottom = -60.0
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false

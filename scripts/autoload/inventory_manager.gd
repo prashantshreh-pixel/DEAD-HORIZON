@@ -373,6 +373,32 @@ func get_equipped_item_data(eq_slot_name: String) -> ItemData:
 		return null
 	return get_item_data(str(eq.get("item_id", "")))
 
+func get_equipped_slot_dict(eq_slot_name: String) -> Dictionary:
+	return equipment.get(eq_slot_name, {}) as Dictionary
+
+
+func damage_equipped_weapon(amount: int = 1) -> bool:
+	if amount <= 0:
+		return false
+	var eq: Dictionary = equipment.get("MainHand", {})
+	if eq.is_empty():
+		return false
+	var data := get_item_data(str(eq.get("item_id", "")))
+	if data == null or data.max_durability <= 0:
+		return false
+	var next_dur := maxi(0, int(eq.get("durability", data.max_durability)) - amount)
+	if next_dur <= 0:
+		equipment["MainHand"] = {}
+		equipment_changed.emit("MainHand")
+		_emit_all_changed()
+		GameManager.notify("Your %s broke!" % data.display_name, "warning")
+		return true
+	eq["durability"] = next_dur
+	equipment_changed.emit("MainHand")
+	_emit_all_changed()
+	return false
+
+
 
 func select_quickbar(hotbar_idx: int) -> void:
 	if hotbar_idx < 0 or hotbar_idx >= QUICKBAR_SIZE:

@@ -90,18 +90,18 @@ flowchart LR
 
 ---
 
-### Milestone 4 — Crafting, Melee Combat & Full Zombie AI *(Next)*
-- [ ] Implement `crafting_system.gd` (atomic ingredient verification/removal, station check) & `crafting_ui.tscn`
-- [ ] Implement `player_combat.gd` + `combat_system.gd` (mouse-aimed melee arc, weapon damage/range/durability, dodge roll `Space`, hitstop & knockback)
-- [ ] Upgrade `zombie_ai.gd` to full 6-state FSM (`Idle → Suspicious → Investigating → Chasing → Attacking → Returning`)
-- [ ] Wire `GameManager.noise_emitted` into zombie hearing detection and `RayCast2D` line-of-sight
-- [ ] Add zombie damage, hit flash, death state, and optional loot drop
+### Milestone 4 — Crafting, Melee Combat & Full Zombie AI *(Completed)*
+- [x] Implement `crafting_system.gd` (atomic ingredient verification/removal, station check) & `crafting_ui.tscn`
+- [x] Implement `player_combat.gd` + `combat_system.gd` (mouse-aimed melee arc, weapon damage/range/durability, dodge roll `Space`, hitstop & knockback)
+- [x] Upgrade `zombie_ai.gd` to full 6-state FSM (`Idle → Suspicious → Investigating → Chasing → Attacking → Returning`)
+- [x] Wire `GameManager.noise_emitted` into zombie hearing detection and `RayCast2D` line-of-sight
+- [x] Add zombie damage, hit flash, death state, and optional loot drop
 
 **Deliverable:** Craft Bandages/Spear/Axe and fight Walkers in risky tactical melee combat.
 
 ---
 
-### Milestone 5 — Safehouse & Base Building *(Week 5)*
+### Milestone 5 — Safehouse & Base Building *(Next)*
 - [ ] Implement `building_system.gd` (isometric placement ghost preview, green/red collision validity, Left-click place, Right-click cancel)
 - [ ] Implement `campfire.tscn` (fuelable light & warmth, basic cooking hook)
 - [ ] Implement `storage_crate.tscn` (persistent player-placed 20-slot storage)
