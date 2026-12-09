@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/region_portal.tscn" id="11_portal"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/story_note.tscn" id="12_note"]
 [ext_resource type="Texture2D" path="res://assets/environment/props/emergency_radio.png" id="13_radio_tex"]
+[ext_resource type="PackedScene" path="res://scenes/structures/sleeping_bag.tscn" id="14_bed"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -173,6 +174,12 @@ entity_id = "portal_greenfield_to_woods"
 target_region_id = "02_whispering_woods"
 target_region_label = "Whispering Woods"
 spawn_tag = "from_greenfield"
+
+[node name="Structures" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="SafehouseBedroll" parent="NavigationRegion2D/YSortEntities/Structures" instance=ExtResource("14_bed")]
+position = Vector2(58, -124)
 
 [node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
 y_sort_enabled = true

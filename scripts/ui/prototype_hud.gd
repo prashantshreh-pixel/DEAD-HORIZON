@@ -11,6 +11,8 @@ extends CanvasLayer
 @onready var debug_label: Label = %DebugLabel
 @onready var toast_panel: PanelContainer = %ToastPanel
 @onready var toast_label: Label = %ToastLabel
+@onready var placement_banner: PanelContainer = %PlacementBanner
+@onready var placement_label: Label = %PlacementLabel
 @onready var interaction_prompt: InteractionPrompt = %InteractionPrompt
 @onready var quickbar_row: HBoxContainer = %QuickbarRow
 @onready var weapon_icon: TextureRect = %WeaponIcon
@@ -40,6 +42,7 @@ var _quest_system: QuestSystem = null
 
 func _ready() -> void:
 	toast_panel.visible = false
+	placement_banner.visible = false
 	debug_label.visible = false
 	fatigue_row.visible = false
 	infection_row.visible = false
@@ -101,6 +104,12 @@ func bind_player_stats(stats: PlayerStats) -> void:
 	_on_stamina_changed(_bound_stats.stamina, _bound_stats.max_stamina)
 	_on_fatigue_changed(_bound_stats.fatigue, PlayerStats.MAX_STAT)
 	_on_infection_changed(_bound_stats.infection, PlayerStats.MAX_STAT)
+
+
+func set_placement_banner(active: bool, structure_name: String) -> void:
+	placement_banner.visible = active
+	if active:
+		placement_label.text = "BUILDING: %s  —  [LMB] Place  |  [Shift+LMB] Place Multiple  |  [RMB / Esc] Cancel" % structure_name
 
 
 func set_debug_status(enabled: bool) -> void:

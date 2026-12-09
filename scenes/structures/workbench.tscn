@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/structures/workbench.gd" id="1_wb"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/workbench.png" id="2_tex"]
+[ext_resource type="Script" path="res://scripts/interactables/interactable.gd" id="3_interact"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(46, 18)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 42.0
+
+[node name="Workbench" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_wb")
+structure_id = "workbench"
+max_health = 110.0
+crafting_station_tag = "Workbench"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_tex")
+offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -2)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="InteractZone" type="Area2D" parent="."]
+script = ExtResource("3_interact")
+display_name = "Workbench"
+prompt_action = "Use"
+prompt_offset = Vector2(0, -48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("CircleShape2D_interact")

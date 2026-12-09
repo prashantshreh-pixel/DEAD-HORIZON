@@ -24,6 +24,7 @@ signal item_removed(item_id: String, quantity: int)
 signal item_used(item_data: ItemData, slot_idx: int)
 signal quickbar_changed(selected_index: int)
 signal drop_requested(item_id: String, quantity: int, durability: int)
+signal placement_requested(item_data: ItemData, slot_idx: int)
 
 ## Loaded from res://resources/items/*.tres -> { item_id: ItemData }
 var item_registry: Dictionary = {}
@@ -314,6 +315,10 @@ func use_slot(slot_idx: int) -> bool:
 
 	if data.is_equippable():
 		return equip_from_slot(slot_idx)
+
+	if data.is_placeable():
+		placement_requested.emit(data, slot_idx)
+		return true
 
 	if data.is_consumable:
 		var qty := int(slot.get("quantity", 1))

@@ -177,6 +177,9 @@ func _tick_chasing(delta: float, can_see: bool) -> Vector2:
 		_set_state(State.ATTACKING)
 		return Vector2.ZERO
 
+	if _try_bash_nearby_barricade():
+		return Vector2.ZERO
+
 	_repath_timer -= delta
 	if _repath_timer <= 0.0:
 		_repath_timer = 0.2
@@ -278,3 +281,21 @@ func _set_state(next_state: State) -> void:
 		return
 	current_state = next_state
 	state_changed.emit(current_state)
+
+
+func _try_bash_nearby_barricade() -> bool:
+	if _controller == null or _enemy_data == null:
+		return false
+	for node in _controller.get_tree().get_nodes_in_group("barricades"):
+		if not (node is BarricadeStructure):
+			continue
+		var bar := node as BarricadeStructure
+		if bar.current_health <= 0.0:
+			continue
+		if _controller.global_position.distance_to(bar.global_position) <= 44.0:
+			if _attack_cooldown_timer <= 0.0:
+				_attack_cooldown_timer = _enemy_data.attack_cooldown
+				attack_performed.emit(bar)
+				bar.take_damage(_enemy_data.attack_damage)
+			return true
+	return false

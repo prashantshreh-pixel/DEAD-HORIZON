@@ -389,6 +389,104 @@ def build_props() -> None:
     radio = add_outline(radio)
     save_img(radio, "assets/environment/props/emergency_radio.png")
 
+    # 11. Campfire Unlit (48x48, base (24, 34))
+    cf_unlit = Image.new("RGBA", (48, 48), C["trans"])
+    ImageDraw.Draw(cf_unlit).ellipse([6, 24, 42, 42], fill=C["shadow"])
+    cf_u = Image.new("RGBA", (48, 48), C["trans"])
+    cud = ImageDraw.Draw(cf_u)
+    stones = [(11, 31), (16, 36), (24, 38), (32, 36), (37, 31), (34, 25), (24, 23), (14, 25)]
+    for sx, sy in stones:
+        cud.ellipse([sx - 4, sy - 3, sx + 4, sy + 3], fill=C["asphalt"])
+        cud.ellipse([sx - 3, sy - 2, sx + 2, sy + 1], fill=C["concrete"])
+    cud.line([(14, 32), (34, 28)], fill=C["wood_dark"], width=4)
+    cud.line([(14, 28), (34, 32)], fill=C["wood_mid"], width=4)
+    cf_u = add_outline(cf_u)
+    cf_unlit.alpha_composite(cf_u)
+    save_img(cf_unlit, "assets/environment/props/campfire_unlit.png")
+
+    # 12. Campfire Lit (48x48, base (24, 34))
+    cf_lit = cf_unlit.copy()
+    flame = Image.new("RGBA", (48, 48), C["trans"])
+    fd = ImageDraw.Draw(flame)
+    fd.polygon([(24, 10), (15, 29), (33, 29)], fill=C["crimson"])
+    fd.polygon([(24, 14), (18, 29), (30, 29)], fill=C["amber"])
+    fd.polygon([(24, 19), (20, 28), (28, 28)], fill=C["ember"])
+    flame = add_outline(flame, C["rust_dark"])
+    cf_lit.alpha_composite(flame)
+    save_img(cf_lit, "assets/environment/props/campfire_lit.png")
+
+    # 13. Sleeping Bag / Bedroll (64x36, base (32, 24))
+    bed_base = Image.new("RGBA", (64, 36), C["trans"])
+    ImageDraw.Draw(bed_base).polygon([(8, 24), (24, 12), (56, 20), (40, 32)], fill=C["shadow"])
+    bed = Image.new("RGBA", (64, 36), C["trans"])
+    bd = ImageDraw.Draw(bed)
+    bd.polygon([(10, 22), (24, 11), (54, 18), (40, 29)], fill=C["jacket_dark"])
+    bd.polygon([(12, 21), (24, 12), (51, 18), (39, 27)], fill=C["jacket"])
+    # Pillow & folded quilt flap
+    bd.polygon([(14, 20), (24, 12), (32, 14), (22, 22)], fill=C["cloth"])
+    bd.line([(23, 22), (48, 19)], fill=C["pine_dark"], width=2)
+    bed = add_outline(bed)
+    bed_base.alpha_composite(bed)
+    save_img(bed_base, "assets/environment/props/sleeping_bag.png")
+
+    # 14. Wooden Barricade (64x48, base (32, 38))
+    bar_base = Image.new("RGBA", (64, 48), C["trans"])
+    ImageDraw.Draw(bar_base).ellipse([8, 32, 56, 44], fill=C["shadow"])
+    bar = Image.new("RGBA", (64, 48), C["trans"])
+    brd = ImageDraw.Draw(bar)
+    # Upright posts
+    for px in (14, 30, 46):
+        brd.rectangle([px, 12, px + 5, 39], fill=C["wood_dark"])
+        brd.rectangle([px + 1, 13, px + 3, 38], fill=C["wood_mid"])
+    # Cross planks
+    for py in (17, 25, 32):
+        brd.rectangle([8, py, 56, py + 4], fill=C["wood_mid"])
+        brd.line([(9, py), (55, py)], fill=C["wood_light"])
+    # Diagonal brace & iron bolts
+    brd.line([(12, 36), (52, 16)], fill=C["wood_dark"], width=4)
+    for bx, by in ((16, 18), (48, 18), (16, 33), (48, 33)):
+        brd.rectangle([bx, by, bx + 2, by + 2], fill=C["steel_light"])
+    bar = add_outline(bar)
+    bar_base.alpha_composite(bar)
+    save_img(bar_base, "assets/environment/props/wooden_barricade.png")
+
+    # 15. Workbench (64x56, base (32, 46))
+    wb_base = Image.new("RGBA", (64, 56), C["trans"])
+    ImageDraw.Draw(wb_base).ellipse([8, 38, 56, 50], fill=C["shadow"])
+    wb = Image.new("RGBA", (64, 56), C["trans"])
+    wbd = ImageDraw.Draw(wb)
+    # Legs
+    for lx in (12, 48):
+        wbd.rectangle([lx, 24, lx + 5, 45], fill=C["wood_dark"])
+    # Lower shelf
+    wbd.rectangle([14, 35, 50, 39], fill=C["wood_mid"])
+    # Tabletop
+    wbd.polygon([(6, 22), (16, 14), (58, 14), (48, 22)], fill=C["wood_light"])
+    wbd.rectangle([6, 22, 48, 27], fill=C["wood_mid"])
+    wbd.polygon([(48, 22), (58, 14), (58, 19), (48, 27)], fill=C["wood_dark"])
+    # Vise & salvaged tools on top
+    wbd.rectangle([42, 17, 50, 22], fill=C["steel"])
+    wbd.rectangle([18, 16, 28, 19], fill=C["rust"])
+    wbd.rectangle([30, 15, 36, 20], fill=C["steel_light"])
+    wb = add_outline(wb)
+    wb_base.alpha_composite(wb)
+    save_img(wb_base, "assets/environment/props/workbench.png")
+
+    # 16. Soft Radial Light Texture (256x256 for PointLight2D)
+    light_img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    lpx = light_img.load()
+    for y in range(256):
+        dy = (y - 127.5) / 127.5
+        for x in range(256):
+            dx = (x - 127.5) / 127.5
+            dist = (dx * dx + dy * dy) ** 0.5
+            if dist < 1.0:
+                falloff = (1.0 - dist) ** 2.1
+                a = int(255 * falloff)
+                lpx[x, y] = (255, 255, 255, a)
+    save_img(light_img, "assets/effects/soft_radial_light.png")
+
+
 
 
 
@@ -515,6 +613,24 @@ def build_item_icons() -> None:
         d.rectangle([8, 11, 10, 13], fill=C["steel_light"])
         d.rectangle([22, 17, 24, 19], fill=C["steel_light"])
 
+
+    # 16. Workbench Kit
+    def d_workbench_icon(d):
+        d.rectangle([7, 16, 10, 26], fill=C["wood_dark"])
+        d.rectangle([22, 16, 25, 26], fill=C["wood_dark"])
+        d.rectangle([5, 11, 27, 16], fill=C["wood_light"])
+        d.rectangle([5, 14, 27, 17], fill=C["wood_mid"])
+        d.rectangle([19, 8, 25, 12], fill=C["steel"])
+        d.rectangle([9, 9, 15, 11], fill=C["rust"])
+
+    # 17. Field Medkit (Workbench Tier)
+    def d_medkit(d):
+        d.rectangle([12, 6, 20, 9], fill=C["steel_dark"])
+        d.rectangle([6, 9, 26, 25], fill=C["bone"])
+        d.rectangle([7, 10, 25, 24], fill=C["cloth"])
+        d.rectangle([14, 12, 18, 22], fill=C["crimson"])
+        d.rectangle([11, 15, 21, 19], fill=C["crimson"])
+
     items = [
         ("wood", d_wood),
         ("stone", d_stone),
@@ -531,6 +647,8 @@ def build_item_icons() -> None:
         ("wild_berries", d_berries),
         ("antibiotics", d_antibiotics),
         ("barricade_kit", d_barricade),
+        ("workbench_kit", d_workbench_icon),
+        ("field_medkit", d_medkit),
     ]
     for name, fn in items:
         make_icon(name, fn)
@@ -542,7 +660,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 28 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 36 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

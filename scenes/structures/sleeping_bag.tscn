@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/props/sleeping_bag.png" id="1_tex"]
+[ext_resource type="Script" path="res://scripts/structures/sleeping_spot.gd" id="2_sleep"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sleep"]
+radius = 38.0
+
+[node name="SleepingBag" type="Node2D"]
+z_index = -1
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1_tex")
+offset = Vector2(0, -6)
+
+[node name="InteractZone" type="Area2D" parent="."]
+script = ExtResource("2_sleep")
+prompt_offset = Vector2(0, -32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("CircleShape2D_sleep")

@@ -6,6 +6,7 @@ extends Node
 @onready var weather_manager: WeatherManager = $WeatherManager
 @onready var quest_system: QuestSystem = $QuestSystem
 @onready var crafting_system: CraftingSystem = $CraftingSystem
+@onready var building_system: BuildingSystem = $BuildingSystem
 @onready var hud: CanvasLayer = $PrototypeHUD
 @onready var inventory_ui: CanvasLayer = $InventoryUI
 @onready var crafting_ui: CanvasLayer = $CraftingUI
@@ -32,6 +33,9 @@ func _ready() -> void:
 
 	GameManager.container_open_requested.connect(_on_container_open_requested)
 	GameManager.region_travel_requested.connect(_on_region_travel_requested)
+	GameManager.crafting_open_requested.connect(_on_crafting_open_requested)
+	InventoryManager.placement_requested.connect(_on_placement_requested)
+	building_system.placement_state_changed.connect(_on_placement_state_changed)
 	death_screen.connect("restart_requested", _on_restart_requested)
 	death_screen.connect("load_save_requested", _on_load_save_requested)
 
@@ -87,6 +91,7 @@ func _bind_world_signals(world: WorldManager) -> void:
 
 
 func _on_region_travel_requested(target_region_id: String, spawn_tag: String) -> void:
+	building_system.cancel_placement()
 	_close_all_modals()
 	call_deferred("_load_region", target_region_id, spawn_tag)
 
@@ -110,6 +115,32 @@ func _on_load_save_requested() -> void:
 		return
 	GameManager.set_state(GameManager.GameState.PLAYING)
 	_load_region(GameManager.current_region_id, "default")
+
+
+func _on_placement_requested(item_data: ItemData, _slot_idx: int) -> void:
+	_close_all_modals()
+	building_system.begin_placement(item_data)
+
+
+func _on_placement_state_changed(active: bool, structure_name: String) -> void:
+	GameManager.is_placing_structure = active
+	hud.call("set_placement_banner", active, structure_name)
+
+
+func _on_crafting_open_requested(extra_stations: Array[String]) -> void:
+	building_system.cancel_placement()
+	_close_all_modals()
+	var stations := _collect_available_stations()
+	for s in extra_stations:
+		if not stations.has(s):
+			stations.append(s)
+	crafting_ui.call("open_crafting", stations)
+
+
+func _collect_available_stations() -> Array[String]:
+	if _active_world != null and GameManager.active_player != null:
+		return _active_world.get_nearby_crafting_stations(GameManager.active_player.global_position)
+	return []
 
 
 func _on_container_open_requested(container: Node) -> void:
@@ -143,6 +174,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("pause"):
+		if building_system.is_placing:
+			building_system.cancel_placement()
+			get_viewport().set_input_as_handled()
+			return
 		if _close_all_modals():
 			get_viewport().set_input_as_handled()
 			return
@@ -163,8 +198,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_crafting"):
 		var was_open := crafting_ui.visible
 		_close_all_modals()
+		building_system.cancel_placement()
 		if not was_open:
-			crafting_ui.call("open_crafting", [])
+			crafting_ui.call("open_crafting", _collect_available_stations())
 		get_viewport().set_input_as_handled()
 		return
 

@@ -18,6 +18,7 @@ signal noise_emitted(origin: Vector2, radius: float, source_tag: String)
 signal location_discovered(location_id: String, display_name: String)
 signal notification_requested(message: String, severity: String)
 signal container_open_requested(container: Node)
+signal crafting_open_requested(stations: Array[String])
 signal weather_changed(new_weather: String)
 signal region_travel_requested(target_region_id: String, spawn_tag: String)
 signal region_changed(region_id: String, display_name: String)
@@ -31,6 +32,7 @@ var discovered_locations: Array[String] = []
 var visited_regions: Array[String] = ["01_greenfield_village"]
 var collected_notes: Array[Dictionary] = []
 var active_player: Node2D = null
+var is_placing_structure: bool = false
 var cached_player_stats: Dictionary = {}
 
 ## { region_id: RegionData }

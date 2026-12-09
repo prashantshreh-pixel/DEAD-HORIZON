@@ -149,6 +149,9 @@ target_region_id = "01_greenfield_village"
 target_region_label = "Greenfield Village"
 spawn_tag = "from_woods"
 
+[node name="Structures" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
 [node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
 y_sort_enabled = true
 

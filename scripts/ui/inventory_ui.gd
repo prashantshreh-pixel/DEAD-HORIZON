@@ -234,6 +234,9 @@ func _refresh_inspector() -> void:
 	if data.is_equippable():
 		btn_use.text = "Equip"
 		btn_use.disabled = false
+	elif data.is_placeable():
+		btn_use.text = "Place"
+		btn_use.disabled = false
 	elif data.is_consumable:
 		btn_use.text = "Use"
 		btn_use.disabled = false

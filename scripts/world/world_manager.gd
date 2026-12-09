@@ -23,6 +23,7 @@ const NAV_HALF_EXTENT := Vector2(640.0, 390.0)
 @onready var ground_layer: TileMapLayer = $NavigationRegion2D/GroundLayer
 @onready var road_layer: TileMapLayer = $NavigationRegion2D/RoadLayer
 @onready var resources_container: Node2D = $NavigationRegion2D/YSortEntities/Resources
+@onready var structures_container: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Structures") as Node2D
 @onready var player: PlayerController = $NavigationRegion2D/YSortEntities/Player
 @onready var abandoned_house: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Buildings/AbandonedHouse") as Node2D
 
@@ -71,6 +72,21 @@ func get_player_interaction() -> PlayerInteraction:
 	if player != null:
 		return player.interaction
 	return null
+
+
+func get_structures_container() -> Node2D:
+	return structures_container if structures_container != null else resources_container
+
+
+func get_nearby_crafting_stations(world_pos: Vector2, radius: float = 125.0) -> Array[String]:
+	var found: Array[String] = []
+	for node in get_tree().get_nodes_in_group("crafting_stations"):
+		if node is PlaceableStructure:
+			var ps := node as PlaceableStructure
+			if not ps.crafting_station_tag.is_empty() and ps.global_position.distance_to(world_pos) <= radius:
+				if not found.has(ps.crafting_station_tag):
+					found.append(ps.crafting_station_tag)
+	return found
 
 
 func get_player_stats() -> PlayerStats:

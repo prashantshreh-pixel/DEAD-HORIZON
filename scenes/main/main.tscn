@@ -1,21 +1,25 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/weather_manager.gd" id="2_weather"]
 [ext_resource type="Script" path="res://scripts/systems/quest_system.gd" id="3_quests"]
 [ext_resource type="Script" path="res://scripts/systems/crafting_system.gd" id="4_craft_sys"]
-[ext_resource type="PackedScene" path="res://scenes/ui/prototype_hud.tscn" id="5_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="6_inv"]
-[ext_resource type="PackedScene" path="res://scenes/ui/crafting_ui.tscn" id="7_craft_ui"]
-[ext_resource type="PackedScene" path="res://scenes/ui/container_ui.tscn" id="8_cont"]
-[ext_resource type="PackedScene" path="res://scenes/ui/journal_ui.tscn" id="9_journal"]
-[ext_resource type="PackedScene" path="res://scenes/ui/world_map_ui.tscn" id="10_map"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="11_death"]
+[ext_resource type="Script" path="res://scripts/systems/building_system.gd" id="5_build_sys"]
+[ext_resource type="PackedScene" path="res://scenes/ui/prototype_hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="7_inv"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crafting_ui.tscn" id="8_craft_ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/container_ui.tscn" id="9_cont"]
+[ext_resource type="PackedScene" path="res://scenes/ui/journal_ui.tscn" id="10_journal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_map_ui.tscn" id="11_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="12_death"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
 [node name="WorldContainer" type="Node2D" parent="."]
+
+[node name="BuildingSystem" type="Node2D" parent="."]
+script = ExtResource("5_build_sys")
 
 [node name="WeatherManager" type="Node" parent="."]
 script = ExtResource("2_weather")
@@ -26,16 +30,16 @@ script = ExtResource("3_quests")
 [node name="CraftingSystem" type="Node" parent="."]
 script = ExtResource("4_craft_sys")
 
-[node name="PrototypeHUD" parent="." instance=ExtResource("5_hud")]
+[node name="PrototypeHUD" parent="." instance=ExtResource("6_hud")]
 
-[node name="InventoryUI" parent="." instance=ExtResource("6_inv")]
+[node name="InventoryUI" parent="." instance=ExtResource("7_inv")]
 
-[node name="CraftingUI" parent="." instance=ExtResource("7_craft_ui")]
+[node name="CraftingUI" parent="." instance=ExtResource("8_craft_ui")]
 
-[node name="ContainerUI" parent="." instance=ExtResource("8_cont")]
+[node name="ContainerUI" parent="." instance=ExtResource("9_cont")]
 
-[node name="JournalUI" parent="." instance=ExtResource("9_journal")]
+[node name="JournalUI" parent="." instance=ExtResource("10_journal")]
 
-[node name="WorldMapUI" parent="." instance=ExtResource("10_map")]
+[node name="WorldMapUI" parent="." instance=ExtResource("11_map")]
 
-[node name="DeathScreen" parent="." instance=ExtResource("11_death")]
+[node name="DeathScreen" parent="." instance=ExtResource("12_death")]

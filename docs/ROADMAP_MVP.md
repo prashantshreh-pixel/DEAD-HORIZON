@@ -101,18 +101,18 @@ flowchart LR
 
 ---
 
-### Milestone 5 — Safehouse & Base Building *(Next)*
-- [ ] Implement `building_system.gd` (isometric placement ghost preview, green/red collision validity, Left-click place, Right-click cancel)
-- [ ] Implement `campfire.tscn` (fuelable light & warmth, basic cooking hook)
-- [ ] Implement `storage_crate.tscn` (persistent player-placed 20-slot storage)
-- [ ] Implement `sleeping_spot.tscn` inside the starter house (pass night hours safely if no zombies nearby, restore stamina/small health)
-- [ ] Implement destructible `barricade.tscn` with automatic `NavigationRegion2D` rebake
+### Milestone 5 — Safehouse & Base Building *(Completed)*
+- [x] Implement `building_system.gd` (isometric placement ghost preview, green/red collision validity, Left-click place, Right-click cancel)
+- [x] Implement `campfire.tscn` (fuelable light & warmth, basic cooking hook)
+- [x] Implement `storage_crate.tscn` (persistent player-placed 20-slot storage)
+- [x] Implement `sleeping_spot.tscn` inside the starter house (pass night hours safely if no zombies nearby, restore stamina/small health)
+- [x] Implement destructible `barricade.tscn` with automatic `NavigationRegion2D` rebake
 
 **Deliverable:** Establish and upgrade the Greenfield Village starter safehouse.
 
 ---
 
-### Milestone 6 — Day/Night Cycle & Lighting *(Week 6)*
+### Milestone 6 — Day/Night Cycle & Lighting *(Next)*
 - [ ] Build `lighting_controller.gd` driving `CanvasModulate` smoothly across Morning (`06–12`), Day (`12–18`), Sunset (`18–21`), and Night (`21–06`)
 - [ ] Add `PointLight2D` lighting for Campfire (flicker), player Flashlight/Torch toggle (increases zombie detection range), and safehouse glow
 - [ ] Add nighttime zombie aggression modifier (expanded vision/hearing pressure after `21:00`)

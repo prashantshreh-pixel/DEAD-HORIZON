@@ -88,7 +88,7 @@ func _end_dodge() -> void:
 
 
 func _try_melee_attack() -> void:
-	if is_dodging or _attack_cooldown > 0.0:
+	if GameManager.is_placing_structure or is_dodging or _attack_cooldown > 0.0:
 		return
 
 	var weapon := InventoryManager.get_equipped_item_data("MainHand")

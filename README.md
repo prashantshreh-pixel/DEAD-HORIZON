@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 4 (Crafting, Melee Combat & Zombie FSM) Complete
+## Current Status — Milestone 5 (Safehouse & Base Building) Complete
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -47,6 +47,10 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - Data-driven atomic `CraftingSystem` + Overgrown Twilight **Crafting UI (`C`)** with tier filters (`Hand`, `Workbench`, `Workshop`), live ingredient checklist, timed craft bar, and 6 starter recipes (`Bandage`, `Wooden Spear`, `Campfire`, `Improvised Axe`, `Storage Crate`, `Wooden Barricade`)
   - Mouse-aimed melee combat (`Left Click`) with visible slash arcs, weapon reach/damage/stamina costs, weapon durability depletion & breakage, HUD **Equipped Weapon Badge**, camera shake, floating damage numbers, and invulnerable **Dodge Roll (`Space`)**
   - Full 6-state `ZombieAI` FSM (`IDLE → SUSPICIOUS → INVESTIGATING → CHASING → ATTACKING → RETURNING`) with attack windup telegraph, overhead health bar, knockback resistance, hit particles, collapse death animation, and scavenging loot drops
+
+- **Milestone 5 (Safehouse & Base Building):**
+  - Interactive `BuildingSystem` placement mode (16px grid snap, green/red collision validation ghost, `LMB` place, `Shift+LMB` multi-place, `RMB`/`Esc` cancel, automatic `NavigationRegion2D` rebake)
+  - 5 working safehouse structures: fuelable **Campfire** (flickering amber `PointLight2D`, ember particles, warmth fatigue relief), 20-slot **Storage Crate**, Farmhouse **Sleeping Area** (safety-checked 6h sleep fade & recovery), destructible/repairable **Wooden Barricade** (zombies bash barricades in their path), and Intermediate-tier **Workbench** unlocking **Field Medkits**
 
 ## Getting Started
 
