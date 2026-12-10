@@ -20,6 +20,7 @@ signal notification_requested(message: String, severity: String)
 signal container_open_requested(container: Node)
 signal crafting_open_requested(stations: Array[String])
 signal weather_changed(new_weather: String)
+signal flashlight_toggled(is_on: bool)
 signal region_travel_requested(target_region_id: String, spawn_tag: String)
 signal region_changed(region_id: String, display_name: String)
 signal note_collected(note_id: String, title: String, body: String)
@@ -33,6 +34,7 @@ var visited_regions: Array[String] = ["01_greenfield_village"]
 var collected_notes: Array[Dictionary] = []
 var active_player: Node2D = null
 var is_placing_structure: bool = false
+var is_player_flashlight_on: bool = false
 var cached_player_stats: Dictionary = {}
 
 ## { region_id: RegionData }
@@ -116,6 +118,13 @@ func emit_noise(origin: Vector2, radius: float, source_tag: String = "generic") 
 	if radius <= 0.0:
 		return
 	noise_emitted.emit(origin, radius, source_tag)
+
+
+func set_flashlight_state(is_on: bool) -> void:
+	if is_player_flashlight_on == is_on:
+		return
+	is_player_flashlight_on = is_on
+	flashlight_toggled.emit(is_player_flashlight_on)
 
 
 func set_weather(weather_name: String) -> void:

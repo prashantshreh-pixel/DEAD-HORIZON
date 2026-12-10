@@ -486,6 +486,31 @@ def build_props() -> None:
                 lpx[x, y] = (255, 255, 255, a)
     save_img(light_img, "assets/effects/soft_radial_light.png")
 
+    # 17. Directional Flashlight Cone Light Mask (256x256, beam pointing +X from left-center)
+    import math as _math
+    cone_img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    cpx = cone_img.load()
+    ox, oy = 32.0, 128.0
+    max_len = 220.0
+    half_angle = _math.radians(27.0)
+    for y in range(256):
+        for x in range(256):
+            dx = x - ox
+            dy = y - oy
+            dist = _math.hypot(dx, dy)
+            if dist <= 18.0:
+                a = int(235 * (1.0 - (dist / 22.0) ** 2))
+                cpx[x, y] = (255, 255, 255, max(0, min(255, a)))
+            elif dx > 0.0 and dist < max_len:
+                ang = abs(_math.atan2(dy, dx))
+                if ang < half_angle:
+                    radial = (1.0 - dist / max_len) ** 1.45
+                    angular = (1.0 - ang / half_angle) ** 1.35
+                    a = int(255 * radial * angular)
+                    cpx[x, y] = (255, 255, 255, max(0, min(255, a)))
+    save_img(cone_img, "assets/effects/flashlight_cone.png")
+
+
 
 
 
@@ -631,6 +656,15 @@ def build_item_icons() -> None:
         d.rectangle([14, 12, 18, 22], fill=C["crimson"])
         d.rectangle([11, 15, 21, 19], fill=C["crimson"])
 
+
+    # 18. Flashlight (Secondary Hand)
+    def d_flashlight(d):
+        d.polygon([(7, 21), (19, 9), (23, 13), (11, 25)], fill=C["steel_dark"])
+        d.polygon([(8, 20), (18, 10), (20, 12), (10, 22)], fill=C["steel"])
+        d.polygon([(18, 8), (24, 6), (26, 12), (22, 14)], fill=C["amber"])
+        d.polygon([(21, 7), (25, 11), (23, 13), (19, 9)], fill=C["ember"])
+        d.rectangle([13, 15, 15, 17], fill=C["crimson"])
+
     items = [
         ("wood", d_wood),
         ("stone", d_stone),
@@ -649,6 +683,7 @@ def build_item_icons() -> None:
         ("barricade_kit", d_barricade),
         ("workbench_kit", d_workbench_icon),
         ("field_medkit", d_medkit),
+        ("flashlight", d_flashlight),
     ]
     for name, fn in items:
         make_icon(name, fn)
@@ -660,7 +695,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 36 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 38 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

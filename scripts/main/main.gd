@@ -3,6 +3,7 @@ extends Node
 ## Inventory/Container/Journal/WorldMap modals, and Death/Restart flow.
 
 @onready var world_container: Node2D = $WorldContainer
+@onready var lighting_controller: LightingController = $LightingController
 @onready var weather_manager: WeatherManager = $WeatherManager
 @onready var quest_system: QuestSystem = $QuestSystem
 @onready var crafting_system: CraftingSystem = $CraftingSystem
@@ -47,6 +48,9 @@ func _grant_starter_supplies() -> void:
 	InventoryManager.add_item("bandage", 1)
 	InventoryManager.add_item("water_bottle", 1)
 	InventoryManager.add_item("canned_food", 1)
+	if InventoryManager.get_equipped_item_data("Secondary") == null:
+		InventoryManager.equipment["Secondary"] = {"item_id": "flashlight", "quantity": 1, "durability": 0}
+		InventoryManager.equipment_changed.emit("Secondary")
 
 
 func _load_region(region_id: String, spawn_tag: String) -> void:
@@ -235,4 +239,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif key_ev.keycode == KEY_F4 and weather_manager != null:
 			weather_manager.cycle_weather()
+			get_viewport().set_input_as_handled()
+		elif key_ev.keycode == KEY_F6:
+			TimeManager.advance_hours(3.0)
+			GameManager.notify("Skipped +3 hours -> %s" % TimeManager.get_day_time_label(), "info")
 			get_viewport().set_input_as_handled()

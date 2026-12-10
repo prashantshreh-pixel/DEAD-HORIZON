@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_ctrl"]
 [ext_resource type="Texture2D" path="res://assets/characters/player/survivor_idle.png" id="2_tex"]
@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scripts/player/player_stats.gd" id="4_stats"]
 [ext_resource type="Script" path="res://scripts/systems/survival_system.gd" id="5_surv"]
 [ext_resource type="Script" path="res://scripts/player/player_combat.gd" id="6_combat"]
+[ext_resource type="Script" path="res://scripts/player/player_light.gd" id="7_light"]
+[ext_resource type="Texture2D" path="res://assets/effects/flashlight_cone.png" id="8_cone"]
+[ext_resource type="Texture2D" path="res://assets/effects/soft_radial_light.png" id="9_halo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
@@ -41,6 +44,25 @@ script = ExtResource("5_surv")
 
 [node name="PlayerCombat" type="Node2D" parent="."]
 script = ExtResource("6_combat")
+
+[node name="PlayerLight" type="Node2D" parent="."]
+position = Vector2(0, -24)
+script = ExtResource("7_light")
+
+[node name="FlashlightCone" type="PointLight2D" parent="PlayerLight"]
+enabled = false
+color = Color(1, 0.945098, 0.823529, 1)
+energy = 1.42
+texture = ExtResource("8_cone")
+offset = Vector2(96, 0)
+texture_scale = 1.35
+
+[node name="PersonalHalo" type="PointLight2D" parent="PlayerLight"]
+enabled = false
+color = Color(0.86, 0.9, 1, 1)
+energy = 0.0
+texture = ExtResource("9_halo")
+texture_scale = 0.85
 
 [node name="Camera2D" type="Camera2D" parent="."]
 zoom = Vector2(1.5, 1.5)

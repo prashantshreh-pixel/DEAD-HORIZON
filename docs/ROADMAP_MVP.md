@@ -112,16 +112,16 @@ flowchart LR
 
 ---
 
-### Milestone 6 — Day/Night Cycle & Lighting *(Next)*
-- [ ] Build `lighting_controller.gd` driving `CanvasModulate` smoothly across Morning (`06–12`), Day (`12–18`), Sunset (`18–21`), and Night (`21–06`)
-- [ ] Add `PointLight2D` lighting for Campfire (flicker), player Flashlight/Torch toggle (increases zombie detection range), and safehouse glow
-- [ ] Add nighttime zombie aggression modifier (expanded vision/hearing pressure after `21:00`)
+### Milestone 6 — Day/Night Cycle & Lighting *(Completed)*
+- [x] Build `lighting_controller.gd` driving `CanvasModulate` smoothly across Morning (`06–12`), Day (`12–18`), Sunset (`18–21`), and Night (`21–06`)
+- [x] Add `PointLight2D` lighting for Campfire (flicker), player Flashlight/Torch toggle (increases zombie detection range), and safehouse glow
+- [x] Add nighttime zombie aggression modifier (expanded vision/hearing pressure after `21:00`)
 
 **Deliverable:** Tense day/night exploration rhythm that encourages returning to shelter before nightfall.
 
 ---
 
-### Milestone 7 — Persistence, Audio & MVP Polish *(Week 7)*
+### Milestone 7 — Persistence, Audio & MVP Polish *(Next)*
 - [ ] Wire full world serialization into `SaveManager` (player stats/pos/equipment, inventory + durability, time/day, depleted resources, container inventories, doors, placed structures, killed zombies, discovered locations)
 - [ ] Build `main_menu.tscn` (New Game, Continue, Settings, Quit) and `pause_menu.tscn` (Resume, Save, Load, Quit)
 - [ ] Add core SFX & ambient audio loops via `AudioManager`

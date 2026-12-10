@@ -1,7 +1,7 @@
 class_name WeatherManager
 extends Node
-## Drives dynamic Day/Night atmosphere tinting (CanvasModulate) combined with
-## Phase 3 weather events (Clear, Fog, Rain, Storm) and visual particle/fog overlays.
+## Drives Phase 3 weather states (Clear, Fog, Rain, Storm) and visual particle/fog overlays.
+## Ambient CanvasModulate lighting is coordinated cleanly by LightingController.
 
 const WEATHER_STATES: Array[String] = ["Clear", "Fog", "Rain", "Storm"]
 
@@ -9,11 +9,9 @@ const WEATHER_STATES: Array[String] = ["Clear", "Fog", "Rain", "Storm"]
 
 var _weather_index: int = 0
 var _weather_timer: float = 180.0
-var _canvas_modulate: CanvasModulate = null
 var _overlay_layer: CanvasLayer = null
 var _fog_rect: ColorRect = null
 var _rain_particles: CPUParticles2D = null
-var _target_tint: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -28,8 +26,6 @@ func _process(delta: float) -> void:
 		if _weather_timer <= 0.0:
 			_weather_timer = auto_weather_change_interval_sec
 			_roll_next_weather()
-
-	_update_atmosphere_tint(delta)
 
 
 func cycle_weather() -> String:
@@ -59,11 +55,11 @@ func _apply_weather_state(weather_name: String, announce: bool) -> void:
 	if _fog_rect != null:
 		match weather_name:
 			"Fog":
-				_fog_rect.color = Color(0.68, 0.74, 0.76, 0.24)
+				_fog_rect.color = Color(0.66, 0.72, 0.75, 0.24)
 			"Storm":
-				_fog_rect.color = Color(0.14, 0.18, 0.24, 0.22)
+				_fog_rect.color = Color(0.12, 0.16, 0.22, 0.22)
 			"Rain":
-				_fog_rect.color = Color(0.24, 0.30, 0.36, 0.12)
+				_fog_rect.color = Color(0.22, 0.28, 0.34, 0.12)
 			_:
 				_fog_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 
@@ -78,43 +74,7 @@ func _apply_weather_state(weather_name: String, announce: bool) -> void:
 		GameManager.notify("Weather shifting: %s" % weather_name, "info")
 
 
-func _update_atmosphere_tint(delta: float) -> void:
-	if _canvas_modulate == null:
-		return
-	var hour := TimeManager.current_hour
-	var time_tint := Color.WHITE
-	if hour >= 6.0 and hour < 9.0:
-		var t := (hour - 6.0) / 3.0
-		time_tint = Color("#9BA8C4").lerp(Color.WHITE, t)
-	elif hour >= 9.0 and hour < 17.5:
-		time_tint = Color.WHITE
-	elif hour >= 17.5 and hour < 21.0:
-		var t := (hour - 17.5) / 3.5
-		if t < 0.5:
-			time_tint = Color.WHITE.lerp(Color("#F2B679"), t * 2.0)
-		else:
-			time_tint = Color("#F2B679").lerp(Color("#323B58"), (t - 0.5) * 2.0)
-	else:
-		time_tint = Color("#2C3552")
-
-	var weather_tint := Color.WHITE
-	match GameManager.current_weather:
-		"Fog":
-			weather_tint = Color(0.88, 0.92, 0.94, 1.0)
-		"Rain":
-			weather_tint = Color(0.82, 0.86, 0.92, 1.0)
-		"Storm":
-			weather_tint = Color(0.68, 0.72, 0.80, 1.0)
-
-	_target_tint = time_tint * weather_tint
-	_canvas_modulate.color = _canvas_modulate.color.lerp(_target_tint, clampf(delta * 2.5, 0.0, 1.0))
-
-
 func _build_visual_layers() -> void:
-	_canvas_modulate = CanvasModulate.new()
-	_canvas_modulate.color = Color.WHITE
-	add_child(_canvas_modulate)
-
 	_overlay_layer = CanvasLayer.new()
 	_overlay_layer.layer = 4
 	add_child(_overlay_layer)

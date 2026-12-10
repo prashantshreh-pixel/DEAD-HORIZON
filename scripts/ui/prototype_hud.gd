@@ -7,6 +7,7 @@ extends CanvasLayer
 @onready var objective_label: Label = %ObjectiveLabel
 @onready var clock_label: Label = %ClockLabel
 @onready var weather_label: Label = %WeatherLabel
+@onready var flashlight_label: Label = %FlashlightLabel
 @onready var bag_label: Label = %BagLabel
 @onready var debug_label: Label = %DebugLabel
 @onready var toast_panel: PanelContainer = %ToastPanel
@@ -50,12 +51,14 @@ func _ready() -> void:
 	GameManager.notification_requested.connect(_on_notification_requested)
 	GameManager.region_changed.connect(_on_region_changed)
 	GameManager.weather_changed.connect(_on_weather_changed)
+	GameManager.flashlight_toggled.connect(_on_flashlight_toggled)
 	GameManager.quest_state_changed.connect(_refresh_objective)
 	InventoryManager.inventory_changed.connect(_refresh_inventory_hud)
 	InventoryManager.quickbar_changed.connect(_on_quickbar_changed)
 	InventoryManager.equipment_changed.connect(_on_equipment_changed)
 	_refresh_inventory_hud()
 	_refresh_region_weather()
+	_on_flashlight_toggled(GameManager.is_player_flashlight_on)
 
 
 func bind_quest_system(qs: QuestSystem) -> void:
@@ -118,6 +121,7 @@ func set_debug_status(enabled: bool) -> void:
 
 func _process(delta: float) -> void:
 	clock_label.text = TimeManager.get_day_time_label()
+	_tint_clock_by_phase()
 	if debug_label.visible and GameManager.active_player != null:
 		var pos := GameManager.active_player.global_position
 		var enemy_info := ""
@@ -174,6 +178,29 @@ func _on_infection_changed(v: float, mv: float) -> void:
 
 func _on_region_changed(_rid: String, _dname: String) -> void:
 	_refresh_region_weather()
+
+
+func _on_flashlight_toggled(is_on: bool) -> void:
+	if flashlight_label == null:
+		return
+	if is_on:
+		flashlight_label.text = "Flashlight [F]: ON (Visible!)"
+		flashlight_label.add_theme_color_override("font_color", Color("#EBB258"))
+	else:
+		flashlight_label.text = "Flashlight [F]: OFF (Stealth)"
+		flashlight_label.add_theme_color_override("font_color", Color("#8A949A"))
+
+
+func _tint_clock_by_phase() -> void:
+	match TimeManager.get_phase():
+		TimeManager.DayPhase.MORNING:
+			clock_label.add_theme_color_override("font_color", Color("#B8D0EC"))
+		TimeManager.DayPhase.DAY:
+			clock_label.add_theme_color_override("font_color", Color("#E2DDD3"))
+		TimeManager.DayPhase.SUNSET:
+			clock_label.add_theme_color_override("font_color", Color("#E89B4A"))
+		TimeManager.DayPhase.NIGHT:
+			clock_label.add_theme_color_override("font_color", Color("#E06666"))
 
 
 func _on_weather_changed(_w: String) -> void:

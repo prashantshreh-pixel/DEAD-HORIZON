@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 5 (Safehouse & Base Building) Complete
+## Current Status — Milestone 6 (Day/Night Cycle & 2D Lighting) Complete
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -51,6 +51,11 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - **Milestone 5 (Safehouse & Base Building):**
   - Interactive `BuildingSystem` placement mode (16px grid snap, green/red collision validation ghost, `LMB` place, `Shift+LMB` multi-place, `RMB`/`Esc` cancel, automatic `NavigationRegion2D` rebake)
   - 5 working safehouse structures: fuelable **Campfire** (flickering amber `PointLight2D`, ember particles, warmth fatigue relief), 20-slot **Storage Crate**, Farmhouse **Sleeping Area** (safety-checked 6h sleep fade & recovery), destructible/repairable **Wooden Barricade** (zombies bash barricades in their path), and Intermediate-tier **Workbench** unlocking **Field Medkits**
+
+- **Milestone 6 (Day/Night Cycle & Lighting):**
+  - Dedicated `LightingController` driving smooth 4-phase Overgrown Twilight `CanvasModulate` transitions (`Morning` → `Daytime` → amber `Sunset` → deep `Night`) + weather tint coordination, phase warnings, and `F6` (+3h) time-skip test key
+  - Toggleable mouse-aimed directional **Tactical Flashlight (`F` / `RMB`)** (`PlayerLight` + custom cone light mask) that improves night visibility while increasing infected detection range by `+45%`
+  - Warm dusk/night **Safehouse Interior Lantern** in the Abandoned Farmhouse, flickering **Campfire `PointLight2D`**, trail signpost beacons, and heightened nighttime zombie aggression (`+18%` chase speed, `+25%` hearing, expanded vision)
 
 ## Getting Started
 

@@ -81,8 +81,11 @@ func get_state_name() -> String:
 
 func get_effective_sight_range() -> float:
 	var base_range := _enemy_data.sight_range if _enemy_data != null else 220.0
+	var is_dark := TimeManager.is_night() or TimeManager.get_phase() == TimeManager.DayPhase.SUNSET
 	if TimeManager.is_night() and _enemy_data != null:
 		base_range *= _enemy_data.night_detection_multiplier
+	if GameManager.is_player_flashlight_on and is_dark:
+		base_range *= 1.45
 	if GameManager.current_weather == "Fog":
 		base_range *= 0.72
 	return base_range
@@ -185,7 +188,8 @@ func _tick_chasing(delta: float, can_see: bool) -> Vector2:
 		_repath_timer = 0.2
 		_set_nav_target(target_position)
 
-	return _steer_along_nav(_enemy_data.chase_speed)
+	var night_speed_mult := 1.18 if TimeManager.is_night() else 1.0
+	return _steer_along_nav(_enemy_data.chase_speed * night_speed_mult)
 
 
 func _tick_attacking(delta: float) -> Vector2:
@@ -269,7 +273,8 @@ func _on_noise_emitted(origin: Vector2, radius: float, _source_tag: String) -> v
 		return
 	if current_state == State.CHASING or current_state == State.ATTACKING:
 		return
-	var hearing_range := radius * _enemy_data.hearing_multiplier
+	var night_hear_mult := 1.25 if TimeManager.is_night() else 1.0
+	var hearing_range := radius * _enemy_data.hearing_multiplier * night_hear_mult
 	if _controller.global_position.distance_to(origin) <= hearing_range:
 		target_position = origin
 		_suspicious_timer = SUSPICIOUS_PAUSE_SEC

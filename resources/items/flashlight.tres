@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/flashlight.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "flashlight"
+display_name = "Tactical Flashlight"
+description = "Directional beam [F]. Pierces darkness at night, but makes you much easier for infected to spot."
+max_stack = 1
+weight = 0.5
+category = "Tool"
+equip_slot = "Secondary"
