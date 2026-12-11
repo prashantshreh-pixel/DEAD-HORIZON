@@ -162,6 +162,7 @@ func _try_confirm_placement() -> void:
 	var tw := inst.create_tween()
 	tw.tween_property(inst, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+	AudioManager.play_named_sfx_at("build_place", _target_world_pos, -4.0, 0.07)
 	GameManager.emit_noise(_target_world_pos, 165.0, "build_structure")
 	GameManager.notify("Placed %s." % _active_structure.display_name, "loot")
 	wm.rebake_navigation()

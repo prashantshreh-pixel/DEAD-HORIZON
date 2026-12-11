@@ -1,8 +1,8 @@
 @tool
 class_name WorldManager
 extends Node2D
-## Orchestrates the Greenfield Village isometric TileMapLayers, runtime NavigationRegion2D
-## obstacle baking, world item pickup spawning, camera bounds, and debug visibility.
+## Orchestrates isometric TileMapLayers, runtime NavigationRegion2D obstacle baking,
+## world item pickup spawning, camera bounds, full region state snapshots, and debug tools.
 
 const ITEM_PICKUP_SCENE: PackedScene = preload("res://scenes/interactables/item_pickup.tscn")
 
@@ -24,10 +24,12 @@ const NAV_HALF_EXTENT := Vector2(640.0, 390.0)
 @onready var road_layer: TileMapLayer = $NavigationRegion2D/RoadLayer
 @onready var resources_container: Node2D = $NavigationRegion2D/YSortEntities/Resources
 @onready var structures_container: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Structures") as Node2D
+@onready var enemies_container: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Enemies") as Node2D
 @onready var player: PlayerController = $NavigationRegion2D/YSortEntities/Player
 @onready var abandoned_house: Node2D = get_node_or_null("NavigationRegion2D/YSortEntities/Buildings/AbandonedHouse") as Node2D
 
 var debug_enabled: bool = false
+var killed_enemy_ids: Array[String] = []
 
 
 func _ready() -> void:
@@ -38,6 +40,7 @@ func _ready() -> void:
 	add_to_group("world_manager")
 	_setup_camera_bounds()
 	_connect_world_interactables()
+	_connect_enemy_signals()
 	if not InventoryManager.drop_requested.is_connected(_on_inventory_drop_requested):
 		InventoryManager.drop_requested.connect(_on_inventory_drop_requested)
 	call_deferred("_initialize_navigation")
@@ -102,6 +105,159 @@ func apply_spawn_tag(spawn_tag: String) -> void:
 		player.position = Vector2(448, 152)
 	elif spawn_tag == "from_greenfield":
 		player.position = Vector2(-410, 0)
+
+
+func capture_snapshot() -> Dictionary:
+	var res_map: Dictionary = {}
+	var cont_map: Dictionary = {}
+	var pickups_arr: Array[Dictionary] = []
+
+	if resources_container != null:
+		for child in resources_container.get_children():
+			if child is ItemPickup:
+				var pk := child as ItemPickup
+				pickups_arr.append({
+					"item_id": pk.item_id,
+					"quantity": pk.quantity,
+					"durability": pk.durability,
+					"position": [snappedf(pk.global_position.x, 0.1), snappedf(pk.global_position.y, 0.1)],
+				})
+				continue
+			var zone := child.get_node_or_null("InteractZone")
+			if zone is ResourceNode:
+				var rn := zone as ResourceNode
+				if not rn.entity_id.is_empty():
+					res_map[rn.entity_id] = {
+						"remaining_hits": rn.remaining_hits,
+						"is_depleted": rn.is_depleted,
+					}
+			elif zone is LootContainer:
+				var lc := zone as LootContainer
+				if not lc.entity_id.is_empty():
+					cont_map[lc.entity_id] = lc.serialize()
+
+	var doors_map: Dictionary = {}
+	if abandoned_house != null and abandoned_house.has_method("get_door_interactable"):
+		var d_int: Interactable = abandoned_house.call("get_door_interactable") as Interactable
+		if d_int != null and d_int.has_method("set_open_state"):
+			doors_map[str(d_int.entity_id)] = bool(d_int.is_open)
+
+	var structs_arr: Array[Dictionary] = []
+	var sc := get_structures_container()
+	if sc != null:
+		for child in sc.get_children():
+			if child is PlaceableStructure:
+				structs_arr.append((child as PlaceableStructure).serialize())
+
+	return {
+		"resources": res_map,
+		"containers": cont_map,
+		"doors": doors_map,
+		"killed_enemies": killed_enemy_ids.duplicate(),
+		"placed_structures": structs_arr,
+		"world_pickups": pickups_arr,
+	}
+
+
+func apply_snapshot(snapshot: Dictionary, structure_registry: Dictionary = {}) -> void:
+	if snapshot.is_empty():
+		return
+
+	# 1. Restore resources & containers & clear stale pickups
+	var res_map: Dictionary = snapshot.get("resources", {}) as Dictionary
+	var cont_map: Dictionary = snapshot.get("containers", {}) as Dictionary
+	if resources_container != null:
+		for child in resources_container.get_children():
+			if child is ItemPickup:
+				child.queue_free()
+				continue
+			var zone := child.get_node_or_null("InteractZone")
+			if zone is ResourceNode:
+				var rn := zone as ResourceNode
+				if res_map.has(rn.entity_id) and res_map[rn.entity_id] is Dictionary:
+					var rd: Dictionary = res_map[rn.entity_id] as Dictionary
+					rn.remaining_hits = int(rd.get("remaining_hits", rn.max_hits))
+					rn.set_depleted_state(bool(rd.get("is_depleted", false)))
+			elif zone is LootContainer:
+				var lc := zone as LootContainer
+				if cont_map.has(lc.entity_id) and cont_map[lc.entity_id] is Dictionary:
+					lc.deserialize(cont_map[lc.entity_id] as Dictionary)
+
+	# 2. Restore doors
+	var doors_map: Dictionary = snapshot.get("doors", {}) as Dictionary
+	if abandoned_house != null and abandoned_house.has_method("get_door_interactable"):
+		var d_int: Interactable = abandoned_house.call("get_door_interactable") as Interactable
+		if d_int != null and d_int.has_method("set_open_state") and doors_map.has(str(d_int.entity_id)):
+			d_int.call("set_open_state", bool(doors_map[str(d_int.entity_id)]))
+
+	# 3. Remove killed enemies
+	killed_enemy_ids.clear()
+	var raw_killed = snapshot.get("killed_enemies", [])
+	if raw_killed is Array:
+		for eid in raw_killed:
+			killed_enemy_ids.append(str(eid))
+	if enemies_container != null:
+		for child in enemies_container.get_children():
+			if child is ZombieController:
+				var z := child as ZombieController
+				if killed_enemy_ids.has(z.entity_id):
+					z.queue_free()
+
+	# 4. Restore player-placed structures
+	var sc := get_structures_container()
+	if sc != null:
+		for child in sc.get_children():
+			if child is PlaceableStructure:
+				child.queue_free()
+		var raw_structs = snapshot.get("placed_structures", [])
+		if raw_structs is Array:
+			for s_entry in raw_structs:
+				if not (s_entry is Dictionary):
+					continue
+				var sd: Dictionary = s_entry as Dictionary
+				var sid := str(sd.get("structure_id", ""))
+				var s_data: StructureData = structure_registry.get(sid, null) as StructureData
+				if s_data == null or s_data.scene_path.is_empty():
+					continue
+				var packed := ResourceLoader.load(s_data.scene_path) as PackedScene
+				if packed == null:
+					continue
+				var inst := packed.instantiate() as PlaceableStructure
+				if inst == null:
+					continue
+				var pos_arr = sd.get("position", [0.0, 0.0])
+				if pos_arr is Array and pos_arr.size() >= 2:
+					inst.position = sc.to_local(Vector2(float(pos_arr[0]), float(pos_arr[1])))
+				sc.add_child(inst)
+				inst.deserialize(sd)
+
+	# 5. Respawn dropped world pickups
+	var raw_pickups = snapshot.get("world_pickups", [])
+	if raw_pickups is Array:
+		for p_entry in raw_pickups:
+			if not (p_entry is Dictionary):
+				continue
+			var pd: Dictionary = p_entry as Dictionary
+			var pos_arr = pd.get("position", [0.0, 0.0])
+			var wpos := Vector2(float(pos_arr[0]), float(pos_arr[1])) if (pos_arr is Array and pos_arr.size() >= 2) else Vector2.ZERO
+			spawn_item_pickup(str(pd.get("item_id", "")), int(pd.get("quantity", 1)), int(pd.get("durability", -1)), wpos)
+
+	rebake_navigation()
+
+
+func _connect_enemy_signals() -> void:
+	if enemies_container == null:
+		return
+	for child in enemies_container.get_children():
+		if child is ZombieController:
+			var z := child as ZombieController
+			if not z.died.is_connected(_on_enemy_died):
+				z.died.connect(_on_enemy_died)
+
+
+func _on_enemy_died(eid: String, _pos: Vector2) -> void:
+	if not eid.is_empty() and not killed_enemy_ids.has(eid):
+		killed_enemy_ids.append(eid)
 
 
 func _on_inventory_drop_requested(item_id: String, quantity: int, durability: int) -> void:
@@ -170,7 +326,7 @@ func _initialize_navigation() -> void:
 		return
 	var nav_poly := NavigationPolygon.new()
 	nav_poly.parsed_geometry_type = NavigationPolygon.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nav_poly.parsed_collision_mask = 1  # Layer 1: world_static
+	nav_poly.parsed_collision_mask = 1
 	nav_poly.source_geometry_mode = NavigationPolygon.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	nav_poly.agent_radius = 13.0
 	nav_poly.add_outline(PackedVector2Array([

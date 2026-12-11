@@ -99,6 +99,7 @@ func set_depleted_state(depleted: bool) -> void:
 func _complete_gather_hit() -> void:
 	remaining_hits = maxi(0, remaining_hits - 1)
 	_play_hit_feedback()
+	AudioManager.play_named_sfx_at("wood_chop" if resource_kind == "Wood" else "rock_mine", global_position, -4.0, 0.1)
 	GameManager.emit_noise(global_position, gather_noise_radius, "gather_" + resource_kind.to_lower())
 
 	var gained_parts: Array[String] = []

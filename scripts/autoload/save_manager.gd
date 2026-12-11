@@ -18,7 +18,24 @@ func has_save(slot_name: String = DEFAULT_SLOT) -> bool:
 	return FileAccess.file_exists(get_save_path(slot_name))
 
 
-func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}, slot_name: String = DEFAULT_SLOT) -> bool:
+func get_save_preview(slot_name: String = DEFAULT_SLOT) -> Dictionary:
+	var path := get_save_path(slot_name)
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary):
+		return {}
+	var data := parsed as Dictionary
+	var time_d: Dictionary = data.get("time", {}) as Dictionary
+	var game_d: Dictionary = data.get("game", {}) as Dictionary
+	return {
+		"day": int(time_d.get("day", 1)),
+		"hour": float(time_d.get("hour", 7.5)),
+		"region_id": str(game_d.get("current_region_id", "01_greenfield_village")),
+	}
+
+
+func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}, quests_snapshot: Dictionary = {}, slot_name: String = DEFAULT_SLOT) -> bool:
 	var err := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	if err != OK:
 		save_error.emit("Failed to create save directory (code %d)." % err)
@@ -30,6 +47,7 @@ func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}
 		"game": GameManager.serialize(),
 		"time": TimeManager.serialize(),
 		"inventory": InventoryManager.serialize(),
+		"quests": quests_snapshot,
 		"player": player_snapshot,
 		"world": world_snapshot,
 	}
@@ -47,7 +65,6 @@ func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}
 	file.flush()
 	file.close()
 
-	# Verify JSON integrity before replacing existing save
 	var verify: Variant = JSON.parse_string(FileAccess.get_file_as_string(tmp_path))
 	if not (verify is Dictionary):
 		save_error.emit("Save integrity verification failed.")
@@ -57,7 +74,6 @@ func save_game(world_snapshot: Dictionary = {}, player_snapshot: Dictionary = {}
 	var final_abs := ProjectSettings.globalize_path(final_path)
 	var bak_abs := ProjectSettings.globalize_path(bak_path)
 
-	# Windows-safe replacement: move existing save to .bak, rename .tmp -> final, then remove .bak
 	var had_existing := FileAccess.file_exists(final_path)
 	if had_existing:
 		if FileAccess.file_exists(bak_path):

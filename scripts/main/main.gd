@@ -1,22 +1,24 @@
 extends Node
-## Main scene orchestrating interconnected Regions, Weather, Quests, Survival HUD,
-## Inventory/Container/Journal/WorldMap modals, and Death/Restart flow.
+## Main scene orchestrating interconnected Regions, multi-region Save/Load persistence,
+## Lighting & Weather, Quests, Crafting, Base Building, HUD, Modals, PauseMenu & DeathScreen.
 
 @onready var world_container: Node2D = $WorldContainer
+@onready var building_system: BuildingSystem = $BuildingSystem
 @onready var lighting_controller: LightingController = $LightingController
 @onready var weather_manager: WeatherManager = $WeatherManager
 @onready var quest_system: QuestSystem = $QuestSystem
 @onready var crafting_system: CraftingSystem = $CraftingSystem
-@onready var building_system: BuildingSystem = $BuildingSystem
 @onready var hud: CanvasLayer = $PrototypeHUD
 @onready var inventory_ui: CanvasLayer = $InventoryUI
 @onready var crafting_ui: CanvasLayer = $CraftingUI
 @onready var container_ui: CanvasLayer = $ContainerUI
 @onready var journal_ui: CanvasLayer = $JournalUI
 @onready var world_map_ui: CanvasLayer = $WorldMapUI
+@onready var pause_menu: CanvasLayer = $PauseMenu
 @onready var death_screen: CanvasLayer = $DeathScreen
 
 var _active_world: WorldManager = null
+var _region_snapshots: Dictionary = {}
 var _debug_enabled: bool = false
 
 
@@ -24,9 +26,6 @@ func _ready() -> void:
 	GameManager.set_state(GameManager.GameState.PLAYING)
 	TimeManager.time_scale = 1.0
 	TimeManager.is_running = true
-
-	if InventoryManager.get_current_weight() <= 0.0:
-		_grant_starter_supplies()
 
 	hud.call("bind_quest_system", quest_system)
 	journal_ui.call("bind_quest_system", quest_system)
@@ -37,11 +36,24 @@ func _ready() -> void:
 	GameManager.crafting_open_requested.connect(_on_crafting_open_requested)
 	InventoryManager.placement_requested.connect(_on_placement_requested)
 	building_system.placement_state_changed.connect(_on_placement_state_changed)
+
+	pause_menu.connect("save_requested", _on_pause_save_requested)
+	pause_menu.connect("load_requested", _on_load_save_requested)
+	pause_menu.connect("main_menu_requested", _on_return_to_main_menu)
 	death_screen.connect("restart_requested", _on_restart_requested)
 	death_screen.connect("load_save_requested", _on_load_save_requested)
 
-	_load_region("01_greenfield_village", "default")
-	GameManager.notify("Welcome to Greenfield Village. Check the Farmhouse, Radio [E], or East Trail to Whispering Woods.", "info")
+	if GameManager.should_load_save_on_start and SaveManager.has_save():
+		GameManager.should_load_save_on_start = false
+		_load_saved_game()
+	else:
+		GameManager.should_load_save_on_start = false
+		if InventoryManager.get_current_weight() <= 0.0:
+			_grant_starter_supplies()
+		_load_region("01_greenfield_village", "default", false)
+		GameManager.notify("Welcome to Greenfield Village. Press [Esc] to Pause/Save or [F5] to Quick Save.", "info")
+
+	AudioManager.start_world_ambience()
 
 
 func _grant_starter_supplies() -> void:
@@ -53,17 +65,77 @@ func _grant_starter_supplies() -> void:
 		InventoryManager.equipment_changed.emit("Secondary")
 
 
-func _load_region(region_id: String, spawn_tag: String) -> void:
+func save_current_game(slot_name: String = SaveManager.DEFAULT_SLOT) -> bool:
+	if _active_world != null and is_instance_valid(_active_world):
+		_region_snapshots[GameManager.current_region_id] = _active_world.capture_snapshot()
+
+	var player_snap: Dictionary = {}
+	if _active_world != null and _active_world.player != null:
+		var p := _active_world.player
+		player_snap["position"] = [snappedf(p.global_position.x, 0.1), snappedf(p.global_position.y, 0.1)]
+		if p.stats != null:
+			player_snap["stats"] = p.stats.serialize()
+
+	var ok := SaveManager.save_game(
+		{"regions": _region_snapshots.duplicate(true)},
+		player_snap,
+		quest_system.serialize(),
+		slot_name
+	)
+	if ok:
+		GameManager.notify("Game Saved (%s)." % TimeManager.get_day_time_label(), "loot")
+	else:
+		GameManager.notify("Failed to save game!", "warning")
+	return ok
+
+
+func _load_saved_game(slot_name: String = SaveManager.DEFAULT_SLOT) -> bool:
+	var loaded := SaveManager.load_game(slot_name)
+	if loaded.is_empty():
+		return false
+
+	_region_snapshots.clear()
+	var world_d: Dictionary = loaded.get("world", {}) as Dictionary
+	var raw_regions = world_d.get("regions", {})
+	if raw_regions is Dictionary:
+		_region_snapshots = (raw_regions as Dictionary).duplicate(true)
+
+	var quests_d = loaded.get("quests", {})
+	if quests_d is Dictionary and not (quests_d as Dictionary).is_empty():
+		quest_system.deserialize(quests_d as Dictionary)
+
+	var player_d: Dictionary = loaded.get("player", {}) as Dictionary
+	var stats_d = player_d.get("stats", {})
+	if stats_d is Dictionary:
+		GameManager.cached_player_stats = (stats_d as Dictionary).duplicate(true)
+
+	GameManager.set_state(GameManager.GameState.PLAYING)
+	_load_region(GameManager.current_region_id, "saved", false)
+
+	if _active_world != null and _active_world.player != null:
+		var pos_arr = player_d.get("position", [])
+		if pos_arr is Array and pos_arr.size() >= 2:
+			_active_world.player.global_position = Vector2(float(pos_arr[0]), float(pos_arr[1]))
+		if _active_world.player.stats != null and stats_d is Dictionary:
+			_active_world.player.stats.deserialize(stats_d as Dictionary)
+
+	AudioManager.start_world_ambience()
+	GameManager.notify("Loaded Saved Game — %s." % TimeManager.get_day_time_label(), "loot")
+	return true
+
+
+func _load_region(region_id: String, spawn_tag: String, save_outgoing_snapshot: bool = true) -> void:
 	var reg := GameManager.get_region_data(region_id)
 	if reg == null or not reg.is_playable_now or reg.scene_path.is_empty():
 		GameManager.notify("That route is currently impassable.", "warning")
 		return
 
-	# Preserve PlayerStats before tearing down current region
 	if _active_world != null and is_instance_valid(_active_world):
-		var old_stats := _active_world.get_player_stats()
-		if old_stats != null:
-			GameManager.cached_player_stats = old_stats.serialize()
+		if save_outgoing_snapshot:
+			_region_snapshots[GameManager.current_region_id] = _active_world.capture_snapshot()
+			var old_stats := _active_world.get_player_stats()
+			if old_stats != null:
+				GameManager.cached_player_stats = old_stats.serialize()
 		_active_world.queue_free()
 		_active_world = null
 
@@ -75,13 +147,20 @@ func _load_region(region_id: String, spawn_tag: String) -> void:
 	var next_world := packed.instantiate() as WorldManager
 	world_container.add_child(next_world)
 	_active_world = next_world
-	_active_world.apply_spawn_tag(spawn_tag)
+
+	if _region_snapshots.has(region_id) and _region_snapshots[region_id] is Dictionary:
+		_active_world.apply_snapshot(_region_snapshots[region_id] as Dictionary, building_system.structure_registry)
+
+	if spawn_tag != "saved":
+		_active_world.apply_spawn_tag(spawn_tag)
+
 	if _debug_enabled:
 		_active_world.toggle_debug()
 
 	GameManager.set_active_region(region_id)
 	_bind_world_signals(_active_world)
-	GameManager.notify("Entered %s" % reg.display_name, "info")
+	if spawn_tag != "saved":
+		GameManager.notify("Entered %s" % reg.display_name, "info")
 
 
 func _bind_world_signals(world: WorldManager) -> void:
@@ -97,28 +176,38 @@ func _bind_world_signals(world: WorldManager) -> void:
 func _on_region_travel_requested(target_region_id: String, spawn_tag: String) -> void:
 	building_system.cancel_placement()
 	_close_all_modals()
-	call_deferred("_load_region", target_region_id, spawn_tag)
+	call_deferred("_load_region", target_region_id, spawn_tag, true)
 
 
 func _on_player_died(cause: String) -> void:
+	building_system.cancel_placement()
 	_close_all_modals()
 	death_screen.call("show_death", cause)
 
 
 func _on_restart_requested() -> void:
+	_region_snapshots.clear()
 	GameManager.reset_run()
 	_grant_starter_supplies()
 	quest_system.reset_quests()
-	_load_region("01_greenfield_village", "default")
+	_load_region("01_greenfield_village", "default", false)
+	AudioManager.start_world_ambience()
+
+
+func _on_pause_save_requested() -> void:
+	var ok := save_current_game()
+	pause_menu.call("show_save_feedback", ok)
 
 
 func _on_load_save_requested() -> void:
-	var loaded := SaveManager.load_game()
-	if loaded.is_empty():
+	if not _load_saved_game():
 		_on_restart_requested()
-		return
-	GameManager.set_state(GameManager.GameState.PLAYING)
-	_load_region(GameManager.current_region_id, "default")
+
+
+func _on_return_to_main_menu() -> void:
+	AudioManager.stop_ambience()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
 
 
 func _on_placement_requested(item_data: ItemData, _slot_idx: int) -> void:
@@ -135,9 +224,9 @@ func _on_crafting_open_requested(extra_stations: Array[String]) -> void:
 	building_system.cancel_placement()
 	_close_all_modals()
 	var stations := _collect_available_stations()
-	for s in extra_stations:
-		if not stations.has(s):
-			stations.append(s)
+	for st in extra_stations:
+		if not stations.has(st):
+			stations.append(st)
 	crafting_ui.call("open_crafting", stations)
 
 
@@ -174,7 +263,7 @@ func _close_all_modals() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameManager.current_state == GameManager.GameState.DEAD:
+	if GameManager.current_state == GameManager.GameState.DEAD or GameManager.current_state == GameManager.GameState.PAUSED:
 		return
 
 	if event.is_action_pressed("pause"):
@@ -185,6 +274,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _close_all_modals():
 			get_viewport().set_input_as_handled()
 			return
+		pause_menu.call("open_pause")
+		get_viewport().set_input_as_handled()
+		return
 
 	if event.is_action_pressed("interact") and container_ui.visible:
 		container_ui.call("close_container")
@@ -239,6 +331,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif key_ev.keycode == KEY_F4 and weather_manager != null:
 			weather_manager.cycle_weather()
+			get_viewport().set_input_as_handled()
+		elif key_ev.keycode == KEY_F5 and GameManager.is_gameplay_active():
+			save_current_game()
 			get_viewport().set_input_as_handled()
 		elif key_ev.keycode == KEY_F6:
 			TimeManager.advance_hours(3.0)

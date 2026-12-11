@@ -54,6 +54,7 @@ func _on_picked_up(_actor: Node) -> void:
 	if taken <= 0:
 		GameManager.notify("Inventory full — cannot pick up %s." % data.display_name, "warning")
 		return
+	AudioManager.play_named_sfx("pickup_item", -5.0, 0.08)
 	GameManager.notify("Picked up %s x%d" % [data.display_name, taken], "loot")
 	if leftover <= 0:
 		queue_free()

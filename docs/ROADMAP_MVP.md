@@ -121,11 +121,11 @@ flowchart LR
 
 ---
 
-### Milestone 7 — Persistence, Audio & MVP Polish *(Next)*
-- [ ] Wire full world serialization into `SaveManager` (player stats/pos/equipment, inventory + durability, time/day, depleted resources, container inventories, doors, placed structures, killed zombies, discovered locations)
-- [ ] Build `main_menu.tscn` (New Game, Continue, Settings, Quit) and `pause_menu.tscn` (Resume, Save, Load, Quit)
-- [ ] Add core SFX & ambient audio loops via `AudioManager`
-- [ ] Performance, pixel-snapping, and end-to-end QA pass against all 9 MVP acceptance tests
+### Milestone 7 — Persistence, Audio & MVP Polish *(Completed — MVP Shipped!)*
+- [x] Wire full world serialization into `SaveManager` (player stats/pos/equipment, inventory + durability, time/day, depleted resources, container inventories, doors, placed structures, killed zombies, discovered locations)
+- [x] Build `main_menu.tscn` (New Game, Continue, Settings, Quit) and `pause_menu.tscn` (Resume, Save, Load, Quit)
+- [x] Add core SFX & ambient audio loops via `AudioManager`
+- [x] Performance, pixel-snapping, and end-to-end QA pass against all 9 MVP acceptance tests
 
 **MVP Acceptance Criteria (All 9 Must Pass):**
 1. Start a new game from Main Menu.

@@ -7,8 +7,8 @@ config_version=5
 
 config/name="Dead Horizon"
 config/description="Isometric 2D zombie-apocalypse survival adventure. When civilization falls, survival becomes a choice."
-config/version="0.7.0-milestone6"
-run/main_scene="res://scenes/main/main.tscn"
+config/version="1.0.0-mvp"
+run/main_scene="res://scenes/main/main_menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://assets/ui/icon.svg"
 

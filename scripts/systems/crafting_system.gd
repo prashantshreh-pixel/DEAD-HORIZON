@@ -62,6 +62,7 @@ func craft_recipe(recipe: CraftingRecipe, available_stations: Array[String] = []
 	if GameManager.active_player != null:
 		GameManager.emit_noise(GameManager.active_player.global_position, 140.0, "craft_item")
 
+	AudioManager.play_named_sfx("craft_done", -4.0, 0.05)
 	GameManager.notify("Crafted %s x%d!" % [out_item.display_name, qty], "loot")
 	recipe_crafted.emit(recipe)
 	return true

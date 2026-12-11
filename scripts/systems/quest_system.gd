@@ -90,3 +90,24 @@ func _on_region_changed(region_id: String, _display_name: String) -> void:
 
 func _on_item_added(item_id: String, _qty: int) -> void:
 	_evaluate_trigger("CollectItem", item_id)
+
+
+func serialize() -> Dictionary:
+	return {
+		"active_quest_ids": active_quest_ids.duplicate(),
+		"completed_quest_ids": completed_quest_ids.duplicate(),
+	}
+
+
+func deserialize(data: Dictionary) -> void:
+	active_quest_ids.clear()
+	completed_quest_ids.clear()
+	var raw_active = data.get("active_quest_ids", [])
+	if raw_active is Array:
+		for q in raw_active:
+			active_quest_ids.append(str(q))
+	var raw_done = data.get("completed_quest_ids", [])
+	if raw_done is Array:
+		for q in raw_done:
+			completed_quest_ids.append(str(q))
+	GameManager.quest_state_changed.emit()

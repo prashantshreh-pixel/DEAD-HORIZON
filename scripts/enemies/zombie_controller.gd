@@ -104,6 +104,7 @@ func _die() -> void:
 		health_bar.visible = false
 
 	var dname := enemy_data.display_name if enemy_data != null else "Infected"
+	AudioManager.play_named_sfx_at("zombie_die", global_position, -3.0, 0.1)
 	GameManager.notify("Eliminated %s." % dname, "loot")
 	_spawn_death_loot()
 	died.emit(entity_id, global_position)
@@ -217,6 +218,8 @@ func _on_ai_state_changed(new_state: ZombieAI.State) -> void:
 		return
 	match new_state:
 		ZombieAI.State.CHASING, ZombieAI.State.ATTACKING:
+			if not alert_label.visible or alert_label.text != "!":
+				AudioManager.play_named_sfx_at("zombie_alert", global_position, -5.0, 0.12)
 			alert_label.text = "!"
 			alert_label.add_theme_color_override("font_color", Color("#B83B3B"))
 			alert_label.visible = true

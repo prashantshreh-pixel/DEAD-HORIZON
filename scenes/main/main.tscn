@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/lighting_controller.gd" id="2_lighting"]
@@ -12,7 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/container_ui.tscn" id="10_cont"]
 [ext_resource type="PackedScene" path="res://scenes/ui/journal_ui.tscn" id="11_journal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map_ui.tscn" id="12_map"]
-[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="13_death"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="13_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="14_death"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -46,4 +47,6 @@ script = ExtResource("5_craft_sys")
 
 [node name="WorldMapUI" parent="." instance=ExtResource("12_map")]
 
-[node name="DeathScreen" parent="." instance=ExtResource("13_death")]
+[node name="PauseMenu" parent="." instance=ExtResource("13_pause")]
+
+[node name="DeathScreen" parent="." instance=ExtResource("14_death")]

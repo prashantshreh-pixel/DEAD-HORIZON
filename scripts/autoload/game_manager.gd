@@ -36,6 +36,7 @@ var active_player: Node2D = null
 var is_placing_structure: bool = false
 var is_player_flashlight_on: bool = false
 var cached_player_stats: Dictionary = {}
+var should_load_save_on_start: bool = false
 
 ## { region_id: RegionData }
 var region_registry: Dictionary = {}
@@ -182,6 +183,7 @@ func reset_run() -> void:
 	visited_regions = ["01_greenfield_village"]
 	collected_notes.clear()
 	cached_player_stats.clear()
+	is_player_flashlight_on = false
 	InventoryManager.reset_inventory()
 	TimeManager.reset_clock()
 	set_state(GameState.PLAYING)
@@ -194,12 +196,14 @@ func serialize() -> Dictionary:
 		"discovered_locations": discovered_locations.duplicate(),
 		"visited_regions": visited_regions.duplicate(),
 		"collected_notes": collected_notes.duplicate(true),
+		"is_player_flashlight_on": is_player_flashlight_on,
 	}
 
 
 func deserialize(data: Dictionary) -> void:
 	current_region_id = str(data.get("current_region_id", "01_greenfield_village"))
 	current_weather = str(data.get("current_weather", "Clear"))
+	is_player_flashlight_on = bool(data.get("is_player_flashlight_on", false))
 	discovered_locations.clear()
 	var raw_locs = data.get("discovered_locations", [])
 	if raw_locs is Array:

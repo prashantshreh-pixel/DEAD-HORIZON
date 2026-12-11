@@ -46,6 +46,7 @@ func toggle_flashlight() -> void:
 	is_flashlight_on = not is_flashlight_on
 	GameManager.set_flashlight_state(is_flashlight_on)
 	_apply_light_state()
+	AudioManager.play_named_sfx("flashlight_click", -5.0, 0.04)
 	if is_flashlight_on:
 		GameManager.notify("Flashlight ON — visibility improved (infected spot you farther!).", "info")
 	else:

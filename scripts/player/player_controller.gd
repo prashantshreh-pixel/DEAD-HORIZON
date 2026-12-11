@@ -26,6 +26,7 @@ var facing_direction: Vector2 = Vector2.DOWN
 var is_sprinting: bool = false
 
 var _walk_bob_time: float = 0.0
+var _step_sfx_timer: float = 0.0
 var _sprint_noise_timer: float = 0.0
 var _base_sprite_offset: Vector2 = Vector2(0, -40)
 var _flash_tween: Tween = null
@@ -103,6 +104,7 @@ func set_camera_bounds(bounds: Rect2i) -> void:
 
 func _on_damaged(amount: float, _cause: String) -> void:
 	shake_camera(5.0)
+	AudioManager.play_named_sfx("player_hurt", -3.0, 0.08)
 	CombatSystem.spawn_floating_text(self, global_position, "-%d" % int(roundf(amount)), Color("#E06666"))
 	if sprite == null:
 		return
@@ -141,6 +143,10 @@ func _update_visuals(delta: float) -> void:
 		var bob_y := absf(sin(_walk_bob_time)) * (-3.5 if is_sprinting else -2.2)
 		sprite.offset = _base_sprite_offset + Vector2(0.0, roundf(bob_y))
 		sprite.rotation_degrees = sin(_walk_bob_time) * (3.2 if is_sprinting else 1.8)
+		_step_sfx_timer -= delta
+		if _step_sfx_timer <= 0.0:
+			_step_sfx_timer = 0.28 if is_sprinting else 0.42
+			AudioManager.play_named_sfx("footstep", -10.0, 0.14)
 	else:
 		_walk_bob_time = 0.0
 		sprite.offset = _base_sprite_offset

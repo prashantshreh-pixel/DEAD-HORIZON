@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — Milestone 6 (Day/Night Cycle & 2D Lighting) Complete
+## Current Status — MVP Vertical Slice Complete (`v1.0.0-mvp`, Milestones 0–7 + Phase 3 Foundation)
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -56,6 +56,12 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - Dedicated `LightingController` driving smooth 4-phase Overgrown Twilight `CanvasModulate` transitions (`Morning` → `Daytime` → amber `Sunset` → deep `Night`) + weather tint coordination, phase warnings, and `F6` (+3h) time-skip test key
   - Toggleable mouse-aimed directional **Tactical Flashlight (`F` / `RMB`)** (`PlayerLight` + custom cone light mask) that improves night visibility while increasing infected detection range by `+45%`
   - Warm dusk/night **Safehouse Interior Lantern** in the Abandoned Farmhouse, flickering **Campfire `PointLight2D`**, trail signpost beacons, and heightened nighttime zombie aggression (`+18%` chase speed, `+25%` hearing, expanded vision)
+
+- **Milestone 7 (Persistence, Audio, Menus & MVP QA):**
+  - Complete multi-region atomic JSON Save/Load (`F5` Quick Save + Pause Menu Save/Load + Main Menu Continue): preserves player position/6 stats/equipment, inventory + weapon durability, Day/Time/Weather, Quests & Notes, depleted trees/rocks, container inventories, door states, eliminated enemies, dropped pickups, and all player-placed structures (Campfire fuel, 20-slot Storage Crates, Barricades, Workbenches)
+  - Branded **Main Menu** (`scenes/main/main_menu.tscn`) and **Pause Menu (`Esc`)** (`scenes/ui/pause_menu.tscn`) with live persisted Master/SFX/Ambience volume sliders
+  - 16 synthesized retro-atmospheric WAV audio files (`14` gameplay SFX + `2` seamless Day/Night ambient loops) driven by `AudioManager`
+  - Automated headless Godot 4.7.2 QA verification (`tools/verify_mvp_headless.gd`) confirming all 9 MVP acceptance criteria pass end-to-end
 
 ## Getting Started
 

@@ -115,6 +115,7 @@ func _try_melee_attack() -> void:
 		player.sprite.flip_h = aim_dir.x < 0.0
 
 	_play_slash_arc(aim_dir, reach, weapon != null)
+	AudioManager.play_named_sfx("melee_swing", -6.0, 0.1)
 	GameManager.emit_noise(player.global_position, 185.0, "melee_combat")
 	melee_swung.emit(weapon_name)
 
@@ -137,6 +138,7 @@ func _try_melee_attack() -> void:
 		hit_any = true
 
 	if hit_any:
+		AudioManager.play_named_sfx("melee_hit", -3.0, 0.1)
 		player.shake_camera(4.5 if weapon != null else 2.5)
 		if weapon != null and weapon.max_durability > 0:
 			InventoryManager.damage_equipped_weapon(1)

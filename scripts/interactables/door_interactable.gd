@@ -15,11 +15,17 @@ var is_open: bool = false
 func _ready() -> void:
 	super._ready()
 	display_name = "Door"
+	if entity_id.is_empty():
+		entity_id = "greenfield_house_front_door"
 	_apply_door_state(starts_open, false)
 
 
 func get_prompt_text() -> String:
 	return "[E] Close Door" if is_open else "[E] Open Door"
+
+
+func set_open_state(open_state: bool) -> void:
+	_apply_door_state(open_state, false)
 
 
 func _on_interact(_actor: Node) -> void:
@@ -39,6 +45,7 @@ func _apply_door_state(open_state: bool, notify_world: bool) -> void:
 		sprite.modulate = Color(0.85, 0.85, 0.85, 0.72) if is_open else Color.WHITE
 
 	if notify_world:
+		AudioManager.play_named_sfx_at("door_toggle", global_position, -5.0, 0.06)
 		GameManager.emit_noise(global_position, 150.0, "door_toggle")
 		door_toggled.emit(is_open)
 

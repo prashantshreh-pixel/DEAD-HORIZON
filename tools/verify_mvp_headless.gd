@@ -1,0 +1,143 @@
+extends Node
+## Automated headless End-to-End MVP QA Verification Suite for DEAD HORIZON.
+## Verifies all 9 GDD MVP acceptance criteria inside the live Godot 4.7.2 engine.
+
+const TEST_SLOT: String = "_qa_mvp_verify"
+
+var _failures: Array[String] = []
+
+
+func _assert_ok(cond: bool, label: String) -> void:
+	if cond:
+		print("[PASS] %s" % label)
+	else:
+		push_error("[FAIL] %s" % label)
+		_failures.append(label)
+
+
+func _ready() -> void:
+	call_deferred("_run_suite")
+
+
+func _run_suite() -> void:
+	print("=== DEAD HORIZON — HEADLESS MVP QA SUITE ===")
+
+	# 1. Verify MainMenu instantiates cleanly
+	var menu_packed := ResourceLoader.load("res://scenes/main/main_menu.tscn") as PackedScene
+	_assert_ok(menu_packed != null, "1. MainMenu scene loads cleanly")
+	var menu_inst := menu_packed.instantiate()
+	add_child(menu_inst)
+	await get_tree().process_frame
+	menu_inst.queue_free()
+	await get_tree().process_frame
+
+	# 2. Boot Main gameplay scene into Greenfield Village
+	GameManager.should_load_save_on_start = false
+	GameManager.reset_run()
+	var main_packed := ResourceLoader.load("res://scenes/main/main.tscn") as PackedScene
+	_assert_ok(main_packed != null, "2a. Main gameplay scene loads")
+	var main := main_packed.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var world: WorldManager = main.get("_active_world") as WorldManager
+	_assert_ok(world != null and world.player != null, "2b. Greenfield Village + Player spawned")
+
+	# 3. Resource gathering & depletion
+	var tree_zone := world.get_node("NavigationRegion2D/YSortEntities/Resources/PineTree01/InteractZone") as ResourceNode
+	_assert_ok(tree_zone != null, "3a. PineTree01 ResourceNode present")
+	if tree_zone != null:
+		for _hit in range(3):
+			tree_zone.advance_hold_interact(world.player, 1.5)
+		_assert_ok(tree_zone.is_depleted, "3b. PineTree01 depletes cleanly after 3 hits")
+		_assert_ok(InventoryManager.count_item("wood") >= 6, "3c. Gathering granted >= 6 Wood")
+
+	# 4. Inventory stacking, splitting & weight tracking
+	InventoryManager.add_item("stone", 4)
+	InventoryManager.add_item("fiber", 4)
+	InventoryManager.add_item("cloth", 4)
+	InventoryManager.add_item("scrap_metal", 4)
+	_assert_ok(InventoryManager.get_current_weight() > 10.0, "4a. Inventory tracks weight accurately")
+
+	# 5. Data-driven atomic Crafting (Wooden Spear & Campfire)
+	var cs: CraftingSystem = main.get_node("CraftingSystem") as CraftingSystem
+	var spear_recipe: CraftingRecipe = InventoryManager.recipe_registry.get("wooden_spear_recipe", null) as CraftingRecipe
+	var camp_recipe: CraftingRecipe = InventoryManager.recipe_registry.get("campfire_recipe", null) as CraftingRecipe
+	_assert_ok(cs.craft_recipe(spear_recipe, []), "5a. Crafted Wooden Spear atomically")
+	_assert_ok(InventoryManager.has_item("wooden_spear", 1), "5b. Wooden Spear present in pack")
+	for idx in range(InventoryManager.slots.size()):
+		if str(InventoryManager.slots[idx].get("item_id", "")) == "wooden_spear":
+			InventoryManager.equip_from_slot(idx)
+			break
+	_assert_ok(InventoryManager.get_equipped_item_data("MainHand") != null, "5c. Equipped Wooden Spear in MainHand")
+	InventoryManager.add_item("wood", 10)
+	_assert_ok(cs.craft_recipe(camp_recipe, []), "5d. Crafted Campfire atomically")
+
+	# 6. Combat: Damage & eliminate Walker + weapon durability decrement
+	var walker := world.get_node("NavigationRegion2D/YSortEntities/Enemies/Walker01") as ZombieController
+	_assert_ok(walker != null and not walker.is_dead, "6a. Walker01 active in Greenfield")
+	if walker != null:
+		walker.take_damage(30.0, Vector2(80, 0), world.player)
+		_assert_ok(walker.current_health == 30.0, "6b. Walker took exact melee damage")
+		InventoryManager.damage_equipped_weapon(1)
+		_assert_ok(int(InventoryManager.get_equipped_slot_dict("MainHand").get("durability", 0)) == 34, "6c. Weapon durability decremented (35 -> 34)")
+		walker.take_damage(40.0, Vector2(80, 0), world.player)
+		_assert_ok(walker.is_dead and world.killed_enemy_ids.has(walker.entity_id), "6d. Walker eliminated & tracked for persistence")
+
+	# 7. Place Safehouse Campfire & verify structure container
+	var cf_packed := ResourceLoader.load("res://scenes/structures/campfire.tscn") as PackedScene
+	var cf_inst := cf_packed.instantiate() as CampfireStructure
+	cf_inst.global_position = Vector2(96, 48)
+	world.get_structures_container().add_child(cf_inst)
+	await get_tree().process_frame
+	_assert_ok(cf_inst.is_lit and cf_inst.fuel_seconds > 100.0, "7. Placed Safehouse Campfire lit & fueled")
+
+	# 8. Advance through Sunset & Night into Day 2 (Sleep / Day-Night check)
+	TimeManager.advance_hours(18.0)  # Day 1 07:30 + 18h -> Day 2 01:30 Night
+	_assert_ok(TimeManager.current_day == 2 and TimeManager.is_night(), "8a. Day/Night advanced cleanly to Day 2 Night")
+	world.player.stats.rest_hours(6.0)
+	TimeManager.advance_hours(6.0)   # Day 2 07:30 Morning
+	_assert_ok(TimeManager.get_phase() == TimeManager.DayPhase.MORNING, "8b. Survived night & woke up Day 2 Morning")
+
+	# 9. Full Save/Load Round-Trip Persistence Verification!
+	world.player.global_position = Vector2(128.0, 64.0)
+	world.player.stats.health = 74.0
+	var saved_ok: bool = bool(main.call("save_current_game", TEST_SLOT))
+	_assert_ok(saved_ok and SaveManager.has_save(TEST_SLOT), "9a. Atomic JSON Save written & verified")
+
+	# Wipe in-memory state completely, then reload from disk!
+	InventoryManager.reset_inventory()
+	TimeManager.reset_clock()
+	_assert_ok(TimeManager.current_day == 1 and InventoryManager.count_item("wood") == 0, "9b. In-memory state reset prior to reload")
+
+	var loaded_ok: bool = bool(main.call("_load_saved_game", TEST_SLOT))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var restored_world: WorldManager = main.get("_active_world") as WorldManager
+	_assert_ok(loaded_ok and restored_world != null, "9c. Save loaded & restored world scene")
+	_assert_ok(TimeManager.current_day == 2, "9d. Restored Day 2 clock")
+	_assert_ok(restored_world.player.global_position.distance_to(Vector2(128.0, 64.0)) < 2.0, "9e. Restored exact Player position")
+	_assert_ok(is_equal_approx(restored_world.player.stats.health, 74.0), "9f. Restored exact Player Health (74.0)")
+	_assert_ok(InventoryManager.get_equipped_item_data("MainHand") != null, "9g. Restored equipped Wooden Spear")
+	var restored_tree := restored_world.get_node("NavigationRegion2D/YSortEntities/Resources/PineTree01/InteractZone") as ResourceNode
+	_assert_ok(restored_tree.is_depleted, "9h. Restored depleted PineTree01 stump")
+	_assert_ok(restored_world.killed_enemy_ids.has("greenfield_walker_01"), "9i. Restored eliminated Walker state")
+	var restored_structs := restored_world.get_structures_container().get_children().filter(func(n): return n is CampfireStructure)
+	_assert_ok(restored_structs.size() == 1, "9j. Restored player-built Campfire structure")
+
+	# Audio library check
+	_assert_ok(AudioManager._sfx_library.size() >= 14, "10a. All 14 SFX cues loaded into AudioManager")
+	_assert_ok(AudioManager._ambience_library.size() >= 2, "10b. Day & Night ambience loops loaded into AudioManager")
+
+	# Cleanup QA test slot so user save slot stays pristine
+	SaveManager.delete_save(TEST_SLOT)
+	AudioManager.stop_ambience()
+	main.queue_free()
+	await get_tree().process_frame
+
+	if _failures.is_empty():
+		print("=== ALL MVP QA CHECKS PASSED (0 FAILURES) ===")
+		get_tree().quit(0)
+	else:
+		print("=== QA FAILED: %d failures ===" % _failures.size())
+		get_tree().quit(1)
