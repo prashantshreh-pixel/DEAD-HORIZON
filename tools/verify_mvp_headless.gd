@@ -129,6 +129,48 @@ func _run_suite() -> void:
 	_assert_ok(AudioManager._sfx_library.size() >= 14, "10a. All 14 SFX cues loaded into AudioManager")
 	_assert_ok(AudioManager._ambience_library.size() >= 2, "10b. Day & Night ambience loops loaded into AudioManager")
 
+
+	# 11. Milestone 8+ Verification: All 5 Regions, Firearms/Armor, Tier-3 Structures & Finale Endings!
+	for rid in ["01_greenfield_village", "02_whispering_woods", "03_ashford_city", "04_ironworks_district", "05_blackridge_military"]:
+		var rdata := GameManager.get_region_data(rid)
+		_assert_ok(rdata != null and rdata.is_playable_now and ResourceLoader.exists(rdata.scene_path), "11. Region playable & valid: %s" % rid)
+
+	# Verify traveling to Blackridge Military Zone & instantiating Terminal + Brute
+	main.call("_load_region", "05_blackridge_military", "from_ironworks_east", false)
+	await get_tree().process_frame
+	var br_world: WorldManager = main.get("_active_world") as WorldManager
+	_assert_ok(br_world != null and br_world.name == "BlackridgeMilitaryZone", "12a. Traveled cleanly into Blackridge Military Zone")
+	var term := br_world.get_node_or_null("NavigationRegion2D/YSortEntities/Resources/ResearchTerminal/InteractZone")
+	_assert_ok(term is ResearchTerminal, "12b. Blackridge Research Terminal ready")
+
+	# Verify Tactical Vest damage mitigation & Field Backpack carry capacity
+	InventoryManager.equipment["Backpack"] = {"item_id": "field_backpack", "quantity": 1, "durability": 0}
+	_assert_ok(is_equal_approx(InventoryManager.get_max_weight(), 55.0), "13a. Field Backpack expands max carry weight to 55 kg")
+	InventoryManager.equipment["Body"] = {"item_id": "tactical_vest", "quantity": 1, "durability": 0}
+	var hp_before := br_world.player.stats.health
+	br_world.player.stats.apply_damage(20.0, "Brute Attack", 0.0)
+	_assert_ok(is_equal_approx(hp_before - br_world.player.stats.health, 13.0), "13b. Tactical Vest mitigates 35%% attack damage (20 -> 13)")
+
+	# Verify Workshop Tier-3 Ammo crafting + Pistol item registry
+	InventoryManager.add_item("scrap_metal", 4)
+	InventoryManager.add_item("stone", 2)
+	var ammo_rec: CraftingRecipe = InventoryManager.recipe_registry.get("ammo_9mm_recipe", null) as CraftingRecipe
+	_assert_ok(cs.craft_recipe(ammo_rec, ["Workbench", "Workshop"]), "14a. Workshop crafted 9mm Ammo (x6)")
+	_assert_ok(InventoryManager.count_item("ammo_9mm") >= 6, "14b. 9mm Ammo added to pack")
+	_assert_ok(InventoryManager.get_item_data("service_pistol").is_ranged, "14c. Service Pistol registered as ranged firearm")
+
+	# Verify Tier-3 Structures (Workshop, Generator, Rainwater Collector) load cleanly
+	for s_id in ["workshop", "generator", "rain_collector"]:
+		var sd: StructureData = main.get_node("BuildingSystem").structure_registry.get(s_id, null) as StructureData
+		_assert_ok(sd != null and ResourceLoader.load(sd.scene_path) != null, "15. Tier-3 structure scene verified: %s" % s_id)
+
+	# Verify Finale Ending Screen opens & selects ending cleanly
+	var end_ui := main.get_node("EndingScreen")
+	end_ui.call("open_finale")
+	end_ui.call("_select_ending", "rebuild")
+	_assert_ok(GameManager.completed_ending_id == "rebuild", "16. Finale Multiple Endings modal records chosen ending")
+	end_ui.call("close_finale")
+
 	# Cleanup QA test slot so user save slot stays pristine
 	SaveManager.delete_save(TEST_SLOT)
 	AudioManager.stop_ambience()

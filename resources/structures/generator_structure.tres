@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1_struct"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/generator.png" id="2_preview"]
+
+[resource]
+script = ExtResource("1_struct")
+structure_id = "generator"
+display_name = "Power Generator"
+description = "Fuel-powered floodlight with wide visibility and loud engine noise."
+scene_path = "res://scenes/structures/generator.tscn"
+preview_texture = ExtResource("2_preview")
+max_health = 120.0
+blocks_navigation = true
+provides_storage_slots = 0
+provides_light = true
+crafting_station_tag = ""

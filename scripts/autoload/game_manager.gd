@@ -25,6 +25,7 @@ signal region_travel_requested(target_region_id: String, spawn_tag: String)
 signal region_changed(region_id: String, display_name: String)
 signal note_collected(note_id: String, title: String, body: String)
 signal quest_state_changed()
+signal finale_requested()
 
 var current_state: GameState = GameState.MAIN_MENU
 var current_region_id: String = "01_greenfield_village"
@@ -37,6 +38,7 @@ var is_placing_structure: bool = false
 var is_player_flashlight_on: bool = false
 var cached_player_stats: Dictionary = {}
 var should_load_save_on_start: bool = false
+var completed_ending_id: String = ""
 
 ## { region_id: RegionData }
 var region_registry: Dictionary = {}
@@ -184,6 +186,7 @@ func reset_run() -> void:
 	collected_notes.clear()
 	cached_player_stats.clear()
 	is_player_flashlight_on = false
+	completed_ending_id = ""
 	InventoryManager.reset_inventory()
 	TimeManager.reset_clock()
 	set_state(GameState.PLAYING)
@@ -197,6 +200,7 @@ func serialize() -> Dictionary:
 		"visited_regions": visited_regions.duplicate(),
 		"collected_notes": collected_notes.duplicate(true),
 		"is_player_flashlight_on": is_player_flashlight_on,
+		"completed_ending_id": completed_ending_id,
 	}
 
 
@@ -204,6 +208,7 @@ func deserialize(data: Dictionary) -> void:
 	current_region_id = str(data.get("current_region_id", "01_greenfield_village"))
 	current_weather = str(data.get("current_weather", "Clear"))
 	is_player_flashlight_on = bool(data.get("is_player_flashlight_on", false))
+	completed_ending_id = str(data.get("completed_ending_id", ""))
 	discovered_locations.clear()
 	var raw_locs = data.get("discovered_locations", [])
 	if raw_locs is Array:

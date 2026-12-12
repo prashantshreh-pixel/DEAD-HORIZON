@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/service_pistol.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "service_pistol"
+display_name = "9mm Service Pistol"
+description = "Military sidearm recovered from Blackridge. High stopping power, but gunshots draw infected from afar."
+max_stack = 1
+weight = 1.4
+category = "Weapon"
+equip_slot = "MainHand"
+melee_damage = 12.0
+attack_range = 44.0
+attack_stamina_cost = 6.0
+max_durability = 60
+is_ranged = true
+ammo_item_id = "ammo_9mm"
+ranged_damage = 45.0
+ranged_range = 360.0
+gunshot_noise_radius = 520.0

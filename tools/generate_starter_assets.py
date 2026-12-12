@@ -510,6 +510,71 @@ def build_props() -> None:
                     cpx[x, y] = (255, 255, 255, max(0, min(255, a)))
     save_img(cone_img, "assets/effects/flashlight_cone.png")
 
+    # 18. Workshop Station (64x56, base (32, 46))
+    ws_base = Image.new("RGBA", (64, 56), C["trans"])
+    ImageDraw.Draw(ws_base).ellipse([6, 38, 58, 50], fill=C["shadow"])
+    ws = Image.new("RGBA", (64, 56), C["trans"])
+    wsd = ImageDraw.Draw(ws)
+    for lx in (10, 48):
+        wsd.rectangle([lx, 24, lx + 6, 46], fill=C["steel_dark"])
+    wsd.rectangle([12, 34, 52, 40], fill=C["rust_dark"])
+    wsd.polygon([(6, 20), (16, 12), (58, 12), (48, 20)], fill=C["steel"])
+    wsd.rectangle([6, 20, 48, 26], fill=C["steel_dark"])
+    wsd.rectangle([16, 13, 28, 19], fill=C["amber"])
+    wsd.rectangle([34, 14, 46, 19], fill=C["steel_light"])
+    ws = add_outline(ws)
+    ws_base.alpha_composite(ws)
+    save_img(ws_base, "assets/environment/props/workshop.png")
+
+    # 19. Power Generator (56x48, base (28, 38))
+    gen_base = Image.new("RGBA", (56, 48), C["trans"])
+    ImageDraw.Draw(gen_base).ellipse([8, 30, 48, 42], fill=C["shadow"])
+    gn = Image.new("RGBA", (56, 48), C["trans"])
+    gd = ImageDraw.Draw(gn)
+    gd.rectangle([12, 16, 44, 37], fill=C["rust"])
+    gd.rectangle([14, 18, 42, 24], fill=C["amber"])
+    gd.rectangle([16, 26, 28, 35], fill=C["asphalt_dark"])
+    gd.rectangle([31, 26, 40, 34], fill=C["steel"])
+    gd.line([(10, 14), (46, 14)], fill=C["steel_light"], width=2)
+    gd.line([(10, 14), (10, 38)], fill=C["steel_dark"], width=2)
+    gd.line([(46, 14), (46, 38)], fill=C["steel_dark"], width=2)
+    gn = add_outline(gn)
+    gen_base.alpha_composite(gn)
+    save_img(gen_base, "assets/environment/props/generator.png")
+
+    # 20. Rainwater Collector (48x56, base (24, 46))
+    rc_base = Image.new("RGBA", (48, 56), C["trans"])
+    ImageDraw.Draw(rc_base).ellipse([10, 38, 38, 48], fill=C["shadow"])
+    rc = Image.new("RGBA", (48, 56), C["trans"])
+    rcd = ImageDraw.Draw(rc)
+    rcd.rectangle([12, 16, 36, 44], fill=C["water_dark"])
+    rcd.rectangle([14, 18, 34, 42], fill=C["steel_dark"])
+    rcd.ellipse([12, 12, 36, 22], fill=C["water"])
+    rcd.ellipse([15, 14, 33, 20], fill=C["water_light"])
+    rcd.rectangle([12, 27, 36, 30], fill=C["steel"])
+    rcd.rectangle([34, 36, 40, 39], fill=C["amber"])
+    rc = add_outline(rc)
+    rc_base.alpha_composite(rc)
+    save_img(rc_base, "assets/environment/props/rain_collector.png")
+
+    # 21. Blackridge Research Terminal (56x64, base (28, 54))
+    rt_base = Image.new("RGBA", (56, 64), C["trans"])
+    ImageDraw.Draw(rt_base).ellipse([8, 44, 48, 56], fill=C["shadow"])
+    rt = Image.new("RGBA", (56, 64), C["trans"])
+    rtd = ImageDraw.Draw(rt)
+    rtd.rectangle([12, 10, 44, 52], fill=C["asphalt_dark"])
+    rtd.rectangle([14, 12, 42, 50], fill=C["steel_dark"])
+    rtd.rectangle([17, 15, 39, 31], fill=C["ink"])
+    rtd.rectangle([19, 17, 37, 29], fill=C["water"])
+    rtd.line([(21, 21), (34, 21)], fill=C["bone"])
+    rtd.line([(21, 25), (30, 25)], fill=C["ember"])
+    rtd.rectangle([17, 35, 25, 40], fill=C["amber"])
+    rtd.rectangle([28, 35, 39, 40], fill=C["crimson"])
+    rt = add_outline(rt)
+    rt_base.alpha_composite(rt)
+    save_img(rt_base, "assets/environment/props/research_terminal.png")
+
+
 
 
 
@@ -665,6 +730,72 @@ def build_item_icons() -> None:
         d.polygon([(21, 7), (25, 11), (23, 13), (19, 9)], fill=C["ember"])
         d.rectangle([13, 15, 15, 17], fill=C["crimson"])
 
+
+    # 19. Service Pistol
+    def d_pistol(d):
+        d.rectangle([7, 10, 25, 16], fill=C["steel"])
+        d.rectangle([8, 11, 24, 13], fill=C["steel_light"])
+        d.polygon([(9, 16), (15, 16), (13, 26), (7, 25)], fill=C["asphalt_dark"])
+        d.rectangle([14, 16, 19, 20], fill=C["steel_dark"])
+
+    # 20. 9mm Ammo
+    def d_ammo(d):
+        for bx in (8, 14, 20):
+            d.rectangle([bx, 12, bx + 4, 24], fill=C["amber"])
+            d.rectangle([bx + 1, 8, bx + 3, 12], fill=C["rust"])
+            d.rectangle([bx, 23, bx + 4, 25], fill=C["ember"])
+
+    # 21. Fuel Can
+    def d_fuel(d):
+        d.rectangle([8, 10, 24, 26], fill=C["crimson"])
+        d.rectangle([10, 12, 22, 24], fill=C["rust"])
+        d.rectangle([12, 6, 20, 10], fill=C["steel"])
+        d.line([(12, 15), (20, 21)], fill=C["amber"], width=2)
+        d.line([(20, 15), (12, 21)], fill=C["amber"], width=2)
+
+    # 22. Electronics
+    def d_electronics(d):
+        d.rectangle([6, 8, 26, 24], fill=C["pine_mid"])
+        d.rectangle([8, 10, 24, 22], fill=C["moss"])
+        d.rectangle([11, 12, 19, 19], fill=C["ink"])
+        for px in (9, 14, 20, 23):
+            d.point((px, 11), fill=C["amber"])
+            d.point((px, 21), fill=C["amber"])
+
+    # 23. Field Backpack
+    def d_backpack(d):
+        d.rectangle([8, 8, 24, 26], fill=C["pack_dark"])
+        d.rectangle([10, 10, 22, 24], fill=C["pack"])
+        d.rectangle([10, 17, 22, 24], fill=C["wood_dark"])
+        d.rectangle([14, 15, 18, 18], fill=C["amber"])
+        d.rectangle([12, 6, 20, 9], fill=C["wood_dark"])
+
+    # 24. Tactical Vest
+    def d_vest(d):
+        d.polygon([(8, 8), (13, 8), (16, 12), (19, 8), (24, 8), (25, 25), (7, 25)], fill=C["asphalt_dark"])
+        d.rectangle([10, 13, 22, 23], fill=C["steel_dark"])
+        d.rectangle([11, 17, 15, 22], fill=C["jacket_dark"])
+        d.rectangle([17, 17, 21, 22], fill=C["jacket_dark"])
+
+    # 25. Workshop Kit Icon
+    def d_workshop_icon(d):
+        d.rectangle([5, 11, 27, 17], fill=C["steel"])
+        d.rectangle([7, 17, 11, 26], fill=C["steel_dark"])
+        d.rectangle([21, 17, 25, 26], fill=C["steel_dark"])
+        d.rectangle([10, 7, 22, 12], fill=C["amber"])
+
+    # 26. Generator Kit Icon
+    def d_gen_icon(d):
+        d.rectangle([7, 11, 25, 25], fill=C["rust"])
+        d.rectangle([9, 13, 23, 17], fill=C["amber"])
+        d.rectangle([11, 18, 21, 23], fill=C["steel"])
+
+    # 27. Rain Collector Kit Icon
+    def d_rain_icon(d):
+        d.rectangle([9, 10, 23, 26], fill=C["steel_dark"])
+        d.ellipse([9, 7, 23, 13], fill=C["water_light"])
+        d.rectangle([9, 18, 23, 20], fill=C["steel"])
+
     items = [
         ("wood", d_wood),
         ("stone", d_stone),
@@ -684,6 +815,15 @@ def build_item_icons() -> None:
         ("workbench_kit", d_workbench_icon),
         ("field_medkit", d_medkit),
         ("flashlight", d_flashlight),
+        ("service_pistol", d_pistol),
+        ("ammo_9mm", d_ammo),
+        ("fuel_can", d_fuel),
+        ("electronics", d_electronics),
+        ("field_backpack", d_backpack),
+        ("tactical_vest", d_vest),
+        ("workshop_kit", d_workshop_icon),
+        ("generator_kit", d_gen_icon),
+        ("rain_collector_kit", d_rain_icon),
     ]
     for name, fn in items:
         make_icon(name, fn)
@@ -695,7 +835,7 @@ def main() -> None:
     build_character(True, "assets/characters/zombies/walker_idle.png")
     build_props()
     build_item_icons()
-    print("Generated 38 cohesive 32-bit starter pixel-art assets.")
+    print("Generated 51 cohesive 32-bit starter pixel-art assets.")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
 - [Visual Identity & Art Direction Bible](docs/VISUAL_IDENTITY.md)
 - [Visual Identity, Characters, HUD & Icons Sheet](docs/concept/visual_identity_sheet.jpg)
 
-## Current Status — MVP Vertical Slice Complete (`v1.0.0-mvp`, Milestones 0–7 + Phase 3 Foundation)
+## Current Status — Full 5-Region Expanded Edition (`v2.0.0-expanded`, Milestones 0–8+ Complete)
 
 - **Phase 0 (Foundation & Visual Identity):** Godot 4 config, art bible, concept sheets, 21 starter 32-bit pixel-art assets, 7 data-driven `Resource` classes, 22 `.tres` data files, and 5 core Autoload singletons (`SaveManager` hardened for Windows atomic swaps).
 - **Milestone 1 (Greenfield Village Prototype):**
@@ -62,6 +62,12 @@ A single-player **isometric 2D zombie-apocalypse survival adventure** built in *
   - Branded **Main Menu** (`scenes/main/main_menu.tscn`) and **Pause Menu (`Esc`)** (`scenes/ui/pause_menu.tscn`) with live persisted Master/SFX/Ambience volume sliders
   - 16 synthesized retro-atmospheric WAV audio files (`14` gameplay SFX + `2` seamless Day/Night ambient loops) driven by `AudioManager`
   - Automated headless Godot 4.7.2 QA verification (`tools/verify_mvp_headless.gd`) confirming all 9 MVP acceptance criteria pass end-to-end
+
+- **Milestone 8+ (Full Post-MVP Expansion):**
+  - **All 5 Interconnected Playable Regions:** Greenfield Village ⇄ Whispering Woods ⇄ **Ashford City** (Hospital medical caches & logs) ⇄ **Ironworks District** (Fuel, Electronics, Scrap & **Brutes**) ⇄ **Blackridge Military Zone** (Armory & Finale Research Terminal)
+  - **Firearms, Armor & Backpack Gear:** **9mm Service Pistol** (`45 DMG`, raycasted tracers, loud `520px` gunshot noise wave attracting distant infected), **9mm Ammo**, **Tactical Vest** (`35%` damage mitigation), and **Field Backpack** (`+20 kg` carry limit)
+  - **Tier-3 Safehouse Progression:** **Workshop** station unlocking **9mm Ammo**, **Power Generator** (wide fuel-powered floodlight with loud engine noise), **Rainwater Collector** (`3×` faster water harvest during rain/storms), and **Tactical Vest**
+  - **Complete Story Arc & 3 Multiple Endings:** Chapters 1–5 + Finale **Blackridge Research Terminal** allowing players to *Broadcast Cure & Rebuild*, *Leave the Quarantine Region*, or *Purge Blackridge*
 
 ## Getting Started
 

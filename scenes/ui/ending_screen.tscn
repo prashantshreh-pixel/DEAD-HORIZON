@@ -1,0 +1,155 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ending_screen.gd" id="1_end"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_win"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.0862745, 0.101961, 0.113725, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.788235, 0.533333, 0.258824, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="EndingScreen" type="CanvasLayer"]
+layer = 22
+script = ExtResource("1_end")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.78)
+
+[node name="Center" type="CenterContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="PanelContainer" parent="RootControl/Center"]
+custom_minimum_size = Vector2(640, 360)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_win")
+
+[node name="Stack" type="VBoxContainer" parent="RootControl/Center/Window"]
+layout_mode = 2
+alignment = 1
+
+[node name="ChoiceBox" type="VBoxContainer" parent="RootControl/Center/Window/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 22
+text = "BLACKRIDGE RESEARCH TERMINAL — FINAL PROTOCOL"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "You have uncovered the truth behind Project Dead Horizon. Choose the fate of the research and the valley's remaining survivors:"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BtnEndRebuild" type="Button" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+focus_mode = 0
+text = "1. Broadcast Cure Data & Establish a Survivor Settlement"
+
+[node name="BtnEndLeave" type="Button" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+focus_mode = 0
+text = "2. Take Evacuation Coordinates & Leave the Quarantine Region"
+
+[node name="BtnEndDestroy" type="Button" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+focus_mode = 0
+text = "3. Purge the Facility & Destroy the Research Forever"
+
+[node name="BtnEndCancel" type="Button" parent="RootControl/Center/Window/Stack/ChoiceBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+text = "Step Back (Not Yet)"
+
+[node name="EpilogueBox" type="VBoxContainer" parent="RootControl/Center/Window/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EpilogueTitle" type="Label" parent="RootControl/Center/Window/Stack/EpilogueBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235, 0.533333, 0.258824, 1)
+theme_override_font_sizes/font_size = 24
+text = "ENDING"
+horizontal_alignment = 1
+
+[node name="EpilogueBody" type="Label" parent="RootControl/Center/Window/Stack/EpilogueBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.886275, 0.866667, 0.827451, 0.92)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="EndingStatsLabel" type="Label" parent="RootControl/Center/Window/Stack/EpilogueBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+
+[node name="Row" type="HBoxContainer" parent="RootControl/Center/Window/Stack/EpilogueBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnKeepPlaying" type="Button" parent="RootControl/Center/Window/Stack/EpilogueBox/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Continue Exploring"
+
+[node name="BtnEndMainMenu" type="Button" parent="RootControl/Center/Window/Stack/EpilogueBox/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Return to Main Menu"

@@ -48,9 +48,17 @@ func reset_stats() -> void:
 func apply_damage(amount: float, cause: String = "Injuries", infection_exposure: float = 0.0) -> void:
 	if is_dead or amount <= 0.0:
 		return
-	health = clampf(health - amount, 0.0, max_health)
+	var final_dmg := amount
+	if cause.ends_with("Attack"):
+		var reduction := 0.0
+		for eq_name in ["Body", "Head"]:
+			var eq_item := InventoryManager.get_equipped_item_data(eq_name)
+			if eq_item != null:
+				reduction += eq_item.damage_reduction
+		final_dmg = amount * (1.0 - clampf(reduction, 0.0, 0.75))
+	health = clampf(health - final_dmg, 0.0, max_health)
 	health_changed.emit(health, max_health)
-	damaged.emit(amount, cause)
+	damaged.emit(final_dmg, cause)
 
 	if infection_exposure > 0.0:
 		add_infection(infection_exposure)

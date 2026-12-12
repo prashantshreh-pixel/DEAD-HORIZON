@@ -16,6 +16,7 @@ extends Node
 @onready var world_map_ui: CanvasLayer = $WorldMapUI
 @onready var pause_menu: CanvasLayer = $PauseMenu
 @onready var death_screen: CanvasLayer = $DeathScreen
+@onready var ending_screen: CanvasLayer = $EndingScreen
 
 var _active_world: WorldManager = null
 var _region_snapshots: Dictionary = {}
@@ -34,6 +35,8 @@ func _ready() -> void:
 	GameManager.container_open_requested.connect(_on_container_open_requested)
 	GameManager.region_travel_requested.connect(_on_region_travel_requested)
 	GameManager.crafting_open_requested.connect(_on_crafting_open_requested)
+	GameManager.finale_requested.connect(_on_finale_requested)
+	ending_screen.connect("main_menu_requested", _on_return_to_main_menu)
 	InventoryManager.placement_requested.connect(_on_placement_requested)
 	building_system.placement_state_changed.connect(_on_placement_state_changed)
 
@@ -179,6 +182,12 @@ func _on_region_travel_requested(target_region_id: String, spawn_tag: String) ->
 	call_deferred("_load_region", target_region_id, spawn_tag, true)
 
 
+func _on_finale_requested() -> void:
+	building_system.cancel_placement()
+	_close_all_modals()
+	ending_screen.call("open_finale")
+
+
 func _on_player_died(cause: String) -> void:
 	building_system.cancel_placement()
 	_close_all_modals()
@@ -258,6 +267,9 @@ func _close_all_modals() -> bool:
 		closed_any = true
 	if world_map_ui.visible:
 		world_map_ui.call("close_map")
+		closed_any = true
+	if ending_screen.visible:
+		ending_screen.call("close_finale")
 		closed_any = true
 	return closed_any
 

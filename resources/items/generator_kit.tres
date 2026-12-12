@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/generator_kit.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "generator_kit"
+display_name = "Power Generator"
+description = "Fuel-powered floodlight illuminating a wide perimeter — emits loud engine noise while running."
+max_stack = 1
+weight = 6.5
+category = "Material"
+placeable_structure_id = "generator"

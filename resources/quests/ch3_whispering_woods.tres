@@ -13,4 +13,4 @@ objective_summary = "Travel to Whispering Woods via the East Trail"
 trigger_kind = "TravelRegion"
 trigger_target_id = "02_whispering_woods"
 trigger_target_qty = 1
-next_quest_id = ""
+next_quest_id = "ch4_ashford_hospital"

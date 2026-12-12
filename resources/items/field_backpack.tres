@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/field_backpack.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "field_backpack"
+display_name = "Field Backpack"
+description = "Reinforced military pack expanding carrying capacity by +20 kg."
+max_stack = 1
+weight = 1.0
+category = "Tool"
+equip_slot = "Backpack"
+carry_weight_bonus = 20.0

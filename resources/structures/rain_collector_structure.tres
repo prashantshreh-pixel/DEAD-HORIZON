@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1_struct"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/rain_collector.png" id="2_preview"]
+
+[resource]
+script = ExtResource("1_struct")
+structure_id = "rain_collector"
+display_name = "Rainwater Collector"
+description = "Accumulates clean water passively over time and 3x faster in rain."
+scene_path = "res://scenes/structures/rain_collector.tscn"
+preview_texture = ExtResource("2_preview")
+max_health = 90.0
+blocks_navigation = true
+provides_storage_slots = 0
+provides_light = false
+crafting_station_tag = ""

@@ -140,7 +140,7 @@ flowchart LR
 
 ---
 
-### Milestone 8+ — Post-MVP Expansion Roadmap *(Foundation Built & Playable)*
+### Milestone 8+ — Post-MVP Expansion *(Completed — `v2.0.0-expanded`)*
 1. **World Expansion:** Interconnected chunk portals (`WorldManager`) unlocking **Whispering Woods → Ashford City → Ironworks District → Blackridge Military Zone**.
 2. **Zombie Variety & Noise Stealth:** Add **Runner**, **Brute**, and **Crawler** `.tres` + scenes; wire noise propagation from chopping, door breaking, gunfire, and generators.
 3. **Full 6-Stat Survival & Weather:** Enable **Fatigue** & **Infection** systems, antibiotics, warmth, and `WeatherManager` (Rain, Fog, Storm, Cold Nights).

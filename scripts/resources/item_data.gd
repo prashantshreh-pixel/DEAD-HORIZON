@@ -32,6 +32,13 @@ var equip_slot: String = "None"
 @export var gather_bonus_wood: float = 1.0
 @export var gather_bonus_stone: float = 1.0
 @export var carry_weight_bonus: float = 0.0
+@export var is_ranged: bool = false
+@export var ammo_item_id: String = ""
+@export var ranged_damage: float = 0.0
+@export var ranged_range: float = 340.0
+@export var gunshot_noise_radius: float = 520.0
+@export var damage_reduction: float = 0.0
+
 
 @export_group("Building")
 @export var placeable_structure_id: String = ""

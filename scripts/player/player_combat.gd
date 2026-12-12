@@ -92,6 +92,9 @@ func _try_melee_attack() -> void:
 		return
 
 	var weapon := InventoryManager.get_equipped_item_data("MainHand")
+	if weapon != null and weapon.is_ranged:
+		_try_ranged_attack(weapon)
+		return
 	var dmg := weapon.melee_damage if (weapon != null and weapon.melee_damage > 0.0) else UNARMED_DAMAGE
 	var reach := weapon.attack_range if (weapon != null and weapon.attack_range > 0.0) else UNARMED_RANGE
 	var stam_cost := weapon.attack_stamina_cost if (weapon != null and weapon.attack_stamina_cost > 0.0) else UNARMED_STAMINA
@@ -182,3 +185,82 @@ func _play_slash_arc(aim_dir: Vector2, reach: float, armed: bool) -> void:
 	_slash_tween.tween_property(_slash_arc, "scale", Vector2(scale_factor, scale_factor), 0.08).set_trans(Tween.TRANS_QUAD)
 	_slash_tween.tween_property(_slash_arc, "modulate:a", 0.0, 0.16)
 	_slash_tween.chain().tween_callback(func(): _slash_arc.visible = false)
+
+
+func _try_ranged_attack(weapon: ItemData) -> void:
+	if not weapon.ammo_item_id.is_empty() and not InventoryManager.has_item(weapon.ammo_item_id, 1):
+		_attack_cooldown = 0.25
+		AudioManager.play_named_sfx("flashlight_click", -2.0, 0.05)
+		GameManager.notify("Out of ammo for %s!" % weapon.display_name, "warning")
+		return
+
+	if not weapon.ammo_item_id.is_empty():
+		InventoryManager.remove_item(weapon.ammo_item_id, 1)
+
+	_attack_cooldown = 0.32
+	var aim_vec := get_global_mouse_position() - player.global_position
+	var aim_dir := aim_vec.normalized() if aim_vec.length_squared() > 4.0 else player.facing_direction.normalized()
+	if aim_dir.length_squared() < 0.01:
+		aim_dir = Vector2.RIGHT
+
+	player.facing_direction = aim_dir
+	if player.sprite != null and absf(aim_dir.x) > 0.1:
+		player.sprite.flip_h = aim_dir.x < 0.0
+
+	var muzzle_pos := player.global_position + Vector2(0, -24) + aim_dir * 14.0
+	var end_pos := muzzle_pos + aim_dir * weapon.ranged_range
+
+	# Check wall occlusion first (layer 1 | 7 = 65)
+	var space := get_world_2d().direct_space_state
+	if space != null:
+		var wall_query := PhysicsRayQueryParameters2D.create(muzzle_pos, end_pos, 65)
+		var wall_hit := space.intersect_ray(wall_query)
+		if not wall_hit.is_empty():
+			end_pos = wall_hit["position"]
+
+	# Find closest living infected along bullet ray
+	var max_dist := muzzle_pos.distance_to(end_pos)
+	var best_zombie: ZombieController = null
+	var best_proj: float = max_dist
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is ZombieController):
+			continue
+		var z := node as ZombieController
+		if z.is_dead:
+			continue
+		var z_center := z.global_position + Vector2(0, -24)
+		var to_z := z_center - muzzle_pos
+		var proj := to_z.dot(aim_dir)
+		if proj < 0.0 or proj > best_proj:
+			continue
+		var perp := (to_z - aim_dir * proj).length()
+		if perp <= 22.0:
+			best_proj = proj
+			best_zombie = z
+
+	if best_zombie != null:
+		end_pos = best_zombie.global_position + Vector2(0, -24)
+		best_zombie.take_damage(weapon.ranged_damage, aim_dir * 235.0, player)
+
+	_spawn_bullet_tracer(muzzle_pos, end_pos)
+	AudioManager.play_named_sfx("gunshot", -1.0, 0.06)
+	player.shake_camera(6.5)
+	GameManager.emit_noise(player.global_position, weapon.gunshot_noise_radius, "gunshot")
+	InventoryManager.damage_equipped_weapon(1)
+	melee_swung.emit(weapon.display_name)
+
+
+func _spawn_bullet_tracer(from_pos: Vector2, to_pos: Vector2) -> void:
+	var root_scene := get_tree().current_scene
+	if root_scene == null:
+		return
+	var line := Line2D.new()
+	line.z_index = 35
+	line.width = 2.4
+	line.default_color = Color(1.0, 0.88, 0.55, 0.95)
+	line.add_point(from_pos)
+	line.add_point(to_pos)
+	root_scene.add_child(line)
+	var tw := line.create_tween()
+	tw.tween_property(line, "modulate:a", 0.0, 0.12)
+	tw.tween_callback(line.queue_free)

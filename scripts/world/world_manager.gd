@@ -101,10 +101,23 @@ func get_player_stats() -> PlayerStats:
 func apply_spawn_tag(spawn_tag: String) -> void:
 	if player == null:
 		return
-	if spawn_tag == "from_woods":
-		player.position = Vector2(448, 152)
-	elif spawn_tag == "from_greenfield":
-		player.position = Vector2(-410, 0)
+	match spawn_tag:
+		"from_woods":
+			player.position = Vector2(448, 152)
+		"from_greenfield":
+			player.position = Vector2(-410, 0)
+		"from_ashford":
+			player.position = Vector2(415, 0)
+		"from_woods_east":
+			player.position = Vector2(-420, 80)
+		"from_ironworks":
+			player.position = Vector2(420, 80)
+		"from_ashford_east":
+			player.position = Vector2(-420, 80)
+		"from_blackridge":
+			player.position = Vector2(420, -80)
+		"from_ironworks_east":
+			player.position = Vector2(-420, 120)
 
 
 func capture_snapshot() -> Dictionary:

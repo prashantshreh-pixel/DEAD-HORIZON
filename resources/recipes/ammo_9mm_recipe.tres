@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/crafting_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/resources/item_requirement.gd" id="2_req"]
+[ext_resource type="Resource" path="res://resources/items/ammo_9mm.tres" id="3_result"]
+[ext_resource type="Resource" path="res://resources/items/scrap_metal.tres" id="4_ing_scrap_metal"]
+[ext_resource type="Resource" path="res://resources/items/stone.tres" id="5_ing_stone"]
+
+[sub_resource type="Resource" id="Resource_req_1"]
+script = ExtResource("2_req")
+item = ExtResource("4_ing_scrap_metal")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_req_2"]
+script = ExtResource("2_req")
+item = ExtResource("5_ing_stone")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+recipe_id = "ammo_9mm_recipe"
+display_name = "9mm Ammo (x6)"
+description = "Press salvaged brass and scrap into 6 rounds of 9mm ammunition."
+result_item = ExtResource("3_result")
+result_quantity = 6
+ingredients = Array[ExtResource("2_req")]([SubResource("Resource_req_1"), SubResource("Resource_req_2")])
+required_station = "Workshop"
+crafting_time = 2.0

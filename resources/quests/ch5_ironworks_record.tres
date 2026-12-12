@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "ch5_ironworks_record"
+title = "Recover the Evacuation Record"
+description = "Survivors routed through the Ironworks District before Blackridge locked down. Find the Military Evacuation Record."
+quest_type = "MainStory"
+chapter_label = "Chapter 5"
+objective_summary = "Read the Military Record in Ironworks District"
+trigger_kind = "ReadNote"
+trigger_target_id = "note_ironworks_evac"
+trigger_target_qty = 1
+next_quest_id = "ch6_blackridge_finale"

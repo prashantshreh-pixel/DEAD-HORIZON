@@ -173,6 +173,18 @@ def build_sfx() -> None:
     s = [(math.sin(2 * math.pi * 660 * (i / SR)) * 0.38 + rng.uniform(-1, 1) * 0.12) * env_decay(i, n, 3.0) for i in range(n)]
     save_wav("assets/audio/sfx/ui_click.wav", s)
 
+    # 15. Gunshot (sharp loud crack + low boom echo)
+    n = int(SR * 0.34)
+    s = []
+    for i in range(n):
+        t = i / SR
+        crack = rng.uniform(-1, 1) * math.exp(-t * 28) * 0.95
+        boom = math.sin(2 * math.pi * (140 * math.exp(-t * 14)) * t) * math.exp(-t * 10) * 0.75
+        tail = rng.uniform(-1, 1) * math.exp(-t * 7.5) * 0.25
+        s.append((crack + boom + tail) * env_decay(i, n, 1.3))
+    save_wav("assets/audio/sfx/gunshot.wav", lowpass(s, 0.65))
+
+
 
 def build_ambience() -> None:
     rng = random.Random(2026)
@@ -218,7 +230,7 @@ def build_ambience() -> None:
 def main() -> None:
     build_sfx()
     build_ambience()
-    print("Generated 16 retro-atmospheric WAV audio files (14 SFX + 2 seamless ambience loops).")
+    print("Generated 17 retro-atmospheric WAV audio files (14 SFX + 2 seamless ambience loops).")
 
 
 if __name__ == "__main__":

@@ -149,6 +149,15 @@ target_region_id = "01_greenfield_village"
 target_region_label = "Greenfield Village"
 spawn_tag = "from_woods"
 
+[node name="PortalToAshford" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("8_portal")]
+position = Vector2(485, 0)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PortalToAshford" index="1"]
+entity_id = "portal_woods_to_ashford"
+target_region_id = "03_ashford_city"
+target_region_label = "Ashford City"
+spawn_tag = "from_woods_east"
+
 [node name="Structures" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
 y_sort_enabled = true
 
@@ -181,3 +190,4 @@ position = Vector2(-410, 0)
 [editable path="NavigationRegion2D/YSortEntities/Resources/HunterCampCrate"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/HunterNote"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToGreenfield"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PortalToAshford"]

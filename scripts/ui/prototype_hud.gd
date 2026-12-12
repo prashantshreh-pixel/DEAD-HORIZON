@@ -259,7 +259,10 @@ func _refresh_weapon_badge() -> void:
 	weapon_icon.texture = data.icon
 	weapon_name_lbl.text = data.display_name
 	var dur := int(eq.get("durability", data.max_durability))
-	if data.max_durability > 0:
+	if data.is_ranged:
+		var ammo_cnt := InventoryManager.count_item(data.ammo_item_id)
+		weapon_meta_lbl.text = "DMG %.0f  |  AMMO %d  |  DUR %d/%d" % [data.ranged_damage, ammo_cnt, dur, data.max_durability]
+	elif data.max_durability > 0:
 		weapon_meta_lbl.text = "DMG %.0f  |  DUR %d/%d" % [data.melee_damage, dur, data.max_durability]
 	else:
 		weapon_meta_lbl.text = "DMG %.0f" % data.melee_damage

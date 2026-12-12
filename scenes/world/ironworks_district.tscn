@@ -1,0 +1,167 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ironworks_manager.gd" id="1_mgr"]
+[ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/rock.tscn" id="3_rock"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/loot_container.tscn" id="4_crate"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="5_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/zombie.tscn" id="6_zombie"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/region_portal.tscn" id="7_portal"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/story_note.tscn" id="8_note"]
+[ext_resource type="Resource" path="res://resources/loot_tables/ironworks_factory.tres" id="9_fact_loot"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="10_brute"]
+[ext_resource type="Resource" path="res://resources/enemies/walker.tres" id="11_walker"]
+[ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="12_runner"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
+size = Vector2(1320, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_v"]
+size = Vector2(24, 800)
+
+[node name="IronworksDistrict" type="Node2D"]
+script = ExtResource("1_mgr")
+
+[node name="WorldBounds" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="NorthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, -396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="SouthBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(0, 396)
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="WestBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(-648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="EastBound" type="CollisionShape2D" parent="WorldBounds"]
+position = Vector2(648, 0)
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="GroundLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -10
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="RoadLayer" type="TileMapLayer" parent="NavigationRegion2D"]
+z_index = -9
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="YSortEntities" type="Node2D" parent="NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Buildings" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Resources" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="ScrapPile01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_rock")]
+position = Vector2(-210, -110)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/ScrapPile01" index="2"]
+entity_id = "ironworks_rock_01"
+
+[node name="ScrapPile02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_rock")]
+position = Vector2(-60, 210)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/ScrapPile02" index="2"]
+entity_id = "ironworks_rock_02"
+
+[node name="ScrapPile03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("3_rock")]
+position = Vector2(180, -180)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/ScrapPile03" index="2"]
+entity_id = "ironworks_rock_03"
+
+[node name="FactoryCrate01" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_crate")]
+position = Vector2(-115, -130)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/FactoryCrate01" index="2"]
+entity_id = "ironworks_crate_01"
+loot_table = ExtResource("9_fact_loot")
+container_label = "Workshop Parts Crate"
+
+[node name="FactoryCrate02" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_crate")]
+position = Vector2(90, -120)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/FactoryCrate02" index="2"]
+entity_id = "ironworks_crate_02"
+loot_table = ExtResource("9_fact_loot")
+container_label = "Fuel Depot Locker"
+
+[node name="FactoryCrate03" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("4_crate")]
+position = Vector2(210, 170)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/FactoryCrate03" index="2"]
+entity_id = "ironworks_crate_03"
+loot_table = ExtResource("9_fact_loot")
+container_label = "Convoy Tool Chest"
+
+[node name="EvacRecord" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("8_note")]
+position = Vector2(16, -95)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/EvacRecord" index="1"]
+entity_id = "note_ironworks_evac"
+note_id = "note_ironworks_evac"
+note_title = "Military Evacuation Record"
+note_body = "Convoy Alpha lost two trucks at Ironworks Yard. Survivors retreated east into Blackridge Military Zone. Terminal override remains active — bring heavy armor or firearms."
+
+[node name="PortalToAshford" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("7_portal")]
+position = Vector2(-495, 80)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PortalToAshford" index="1"]
+entity_id = "portal_ironworks_to_ashford"
+target_region_id = "03_ashford_city"
+target_region_label = "Ashford City"
+spawn_tag = "from_ironworks"
+
+[node name="PortalToBlackridge" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("7_portal")]
+position = Vector2(495, -80)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PortalToBlackridge" index="1"]
+entity_id = "portal_ironworks_to_blackridge"
+target_region_id = "05_blackridge_military"
+target_region_label = "Blackridge Military Zone"
+spawn_tag = "from_ironworks_east"
+
+[node name="Structures" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Enemies" type="Node2D" parent="NavigationRegion2D/YSortEntities"]
+y_sort_enabled = true
+
+[node name="Brute01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("6_zombie")]
+position = Vector2(150, -35)
+entity_id = "ironworks_brute_01"
+enemy_data = ExtResource("10_brute")
+
+[node name="Walker01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("6_zombie")]
+position = Vector2(-50, 125)
+entity_id = "ironworks_walker_01"
+enemy_data = ExtResource("11_walker")
+
+[node name="Runner01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("6_zombie")]
+position = Vector2(280, 75)
+entity_id = "ironworks_runner_01"
+enemy_data = ExtResource("12_runner")
+
+[node name="Player" parent="NavigationRegion2D/YSortEntities" instance=ExtResource("5_player")]
+position = Vector2(-420, 80)
+
+[editable path="NavigationRegion2D/YSortEntities/Resources/ScrapPile01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/ScrapPile02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/ScrapPile03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/FactoryCrate01"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/FactoryCrate02"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/FactoryCrate03"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/EvacRecord"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PortalToAshford"]
+[editable path="NavigationRegion2D/YSortEntities/Resources/PortalToBlackridge"]

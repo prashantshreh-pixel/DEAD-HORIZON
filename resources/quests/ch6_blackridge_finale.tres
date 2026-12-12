@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+quest_id = "ch6_blackridge_finale"
+title = "Reach Blackridge Research Facility"
+description = "Enter the Blackridge Military Zone and access the Research Terminal to decide the fate of the region."
+quest_type = "MainStory"
+chapter_label = "Finale"
+objective_summary = "Access the Blackridge Research Terminal"
+trigger_kind = "ReadNote"
+trigger_target_id = "note_blackridge_finale"
+trigger_target_qty = 1
+next_quest_id = ""
