@@ -5,7 +5,10 @@ extends Node2D
 
 const STRUCTURES_DIR: String = "res://resources/structures"
 const MAX_BUILD_DISTANCE: float = 165.0
+const MAX_BUILD_DISTANCE_SQ: float = 165.0 * 165.0
 const SNAP_GRID_SIZE: float = 16.0
+const COLOR_VALID := Color(0.45, 0.95, 0.52, 0.72)
+const COLOR_INVALID := Color(0.95, 0.35, 0.35, 0.72)
 
 signal placement_state_changed(active: bool, structure_name: String)
 signal structure_placed(structure: Node2D)
@@ -19,6 +22,11 @@ var _active_structure: StructureData = null
 var _ghost_sprite: Sprite2D = null
 var _is_valid_spot: bool = false
 var _target_world_pos: Vector2 = Vector2.ZERO
+var _last_query_pos: Vector2 = Vector2(INF, INF)
+var _last_player_pos: Vector2 = Vector2(INF, INF)
+var _validation_query: PhysicsShapeQueryParameters2D = null
+var _validation_shape: CircleShape2D = null
+var _scene_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,6 +36,22 @@ func _ready() -> void:
 	_ghost_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ghost_sprite.visible = false
 	add_child(_ghost_sprite)
+
+	_validation_shape = CircleShape2D.new()
+	_validation_shape.radius = 16.0
+	_validation_query = PhysicsShapeQueryParameters2D.new()
+	_validation_query.shape = _validation_shape
+	_validation_query.collision_mask = 7  # world_static (1) | player (2) | enemies (4)
+	_validation_query.collide_with_bodies = true
+	_validation_query.collide_with_areas = false
+	set_process(false)
+
+
+func _exit_tree() -> void:
+	_scene_cache.clear()
+	structure_registry.clear()
+	_validation_query = null
+	_validation_shape = null
 
 
 func _load_structure_registry() -> void:
@@ -59,9 +83,12 @@ func begin_placement(item_data: ItemData) -> bool:
 	_active_item = item_data
 	_active_structure = s_data
 	is_placing = true
+	_last_query_pos = Vector2(INF, INF)
+	_last_player_pos = Vector2(INF, INF)
 	_ghost_sprite.texture = s_data.preview_texture if s_data.preview_texture != null else item_data.icon
 	_ghost_sprite.offset = Vector2(0, -14)
 	_ghost_sprite.visible = true
+	set_process(true)
 	placement_state_changed.emit(true, s_data.display_name)
 	return true
 
@@ -72,6 +99,7 @@ func cancel_placement() -> void:
 	is_placing = false
 	_active_item = null
 	_active_structure = null
+	set_process(false)
 	if _ghost_sprite != null:
 		_ghost_sprite.visible = false
 	placement_state_changed.emit(false, "")
@@ -89,10 +117,14 @@ func _process(_delta: float) -> void:
 		roundf(raw_mouse.x / SNAP_GRID_SIZE) * SNAP_GRID_SIZE,
 		roundf(raw_mouse.y / SNAP_GRID_SIZE) * SNAP_GRID_SIZE
 	)
-	_target_world_pos = snapped_pos
-	_ghost_sprite.global_position = snapped_pos
-	_is_valid_spot = _validate_position(snapped_pos)
-	_ghost_sprite.modulate = Color(0.45, 0.95, 0.52, 0.72) if _is_valid_spot else Color(0.95, 0.35, 0.35, 0.72)
+	var player_pos := GameManager.active_player.global_position
+	if snapped_pos != _last_query_pos or player_pos.distance_squared_to(_last_player_pos) > 4.0:
+		_last_query_pos = snapped_pos
+		_last_player_pos = player_pos
+		_target_world_pos = snapped_pos
+		_ghost_sprite.global_position = snapped_pos
+		_is_valid_spot = _validate_position(snapped_pos)
+		_ghost_sprite.modulate = COLOR_VALID if _is_valid_spot else COLOR_INVALID
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -111,21 +143,14 @@ func _validate_position(world_pos: Vector2) -> bool:
 	var player := GameManager.active_player
 	if player == null:
 		return false
-	if player.global_position.distance_to(world_pos) > MAX_BUILD_DISTANCE:
+	if player.global_position.distance_squared_to(world_pos) > MAX_BUILD_DISTANCE_SQ:
 		return false
 
 	var space := get_world_2d().direct_space_state
-	if space == null:
+	if space == null or _validation_query == null:
 		return true
-	var query := PhysicsShapeQueryParameters2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 16.0
-	query.shape = circle
-	query.transform = Transform2D(0.0, world_pos)
-	query.collision_mask = 7  # world_static (1) | player (2) | enemies (4)
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	return space.intersect_shape(query, 1).is_empty()
+	_validation_query.transform = Transform2D(0.0, world_pos)
+	return space.intersect_shape(_validation_query, 1).is_empty()
 
 
 func _try_confirm_placement() -> void:
@@ -136,7 +161,12 @@ func _try_confirm_placement() -> void:
 		cancel_placement()
 		return
 
-	var packed := ResourceLoader.load(_active_structure.scene_path) as PackedScene
+	var scene_path := _active_structure.scene_path
+	var packed: PackedScene = _scene_cache.get(scene_path, null) as PackedScene
+	if packed == null:
+		packed = ResourceLoader.load(scene_path) as PackedScene
+		if packed != null:
+			_scene_cache[scene_path] = packed
 	if packed == null:
 		GameManager.notify("Failed to load structure scene.", "warning")
 		cancel_placement()

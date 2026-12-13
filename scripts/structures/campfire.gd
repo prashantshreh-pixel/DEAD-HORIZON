@@ -5,6 +5,7 @@ extends PlaceableStructure
 const MAX_FUEL_SECONDS: float = 360.0
 const WOOD_FUEL_GAIN: float = 120.0
 const WARMTH_RADIUS: float = 120.0
+const WARMTH_RADIUS_SQ: float = 120.0 * 120.0
 
 @export var starting_fuel: float = 180.0
 @export var lit_texture: Texture2D
@@ -15,6 +16,7 @@ var is_lit: bool = true
 
 var _flicker_time: float = 0.0
 var _embers: CPUParticles2D = null
+var _last_prompt_mins: int = -2
 
 @onready var fire_light: PointLight2D = $PointLight2D
 @onready var interact_zone: Interactable = $InteractZone
@@ -36,19 +38,21 @@ func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
 
-	if is_lit:
-		fuel_seconds = maxf(0.0, fuel_seconds - delta)
-		_flicker_time += delta * 7.5
-		if fire_light != null:
-			fire_light.energy = 1.12 + sin(_flicker_time) * 0.1 + cos(_flicker_time * 2.3) * 0.06
-			fire_light.texture_scale = 1.35 + sin(_flicker_time * 1.4) * 0.04
-		_apply_nearby_warmth(delta)
-		if fuel_seconds <= 0.0:
-			is_lit = false
-			_sync_fire_visuals()
-			GameManager.notify("A campfire burned out.", "info")
+	if not is_lit:
+		set_process(false)
+		return
 
-	if interact_zone != null:
+	fuel_seconds = maxf(0.0, fuel_seconds - delta)
+	_flicker_time += delta * 7.5
+	if fire_light != null:
+		fire_light.energy = 1.12 + sin(_flicker_time) * 0.1 + cos(_flicker_time * 2.3) * 0.06
+		fire_light.texture_scale = 1.35 + sin(_flicker_time * 1.4) * 0.04
+	_apply_nearby_warmth(delta)
+	if fuel_seconds <= 0.0:
+		is_lit = false
+		_sync_fire_visuals()
+		GameManager.notify("A campfire burned out.", "info")
+	elif interact_zone != null:
 		_update_prompt()
 
 
@@ -56,7 +60,7 @@ func _apply_nearby_warmth(delta: float) -> void:
 	var player := GameManager.active_player
 	if player == null or not (player is PlayerController):
 		return
-	if global_position.distance_to(player.global_position) <= WARMTH_RADIUS:
+	if global_position.distance_squared_to(player.global_position) <= WARMTH_RADIUS_SQ:
 		var stats: PlayerStats = (player as PlayerController).stats
 		if stats != null and not stats.is_dead:
 			stats.modify_fatigue(-2.4 * delta)
@@ -76,8 +80,11 @@ func _on_interacted(_actor: Node) -> void:
 
 
 func _update_prompt() -> void:
+	var mins := int(ceilf(fuel_seconds / 60.0)) if is_lit else -1
+	if mins == _last_prompt_mins:
+		return
+	_last_prompt_mins = mins
 	if is_lit:
-		var mins := int(ceilf(fuel_seconds / 60.0))
 		interact_zone.prompt_action = "Stoke (1 Wood | %dm left)" % mins
 		interact_zone.display_name = ""
 	else:
@@ -92,7 +99,9 @@ func _sync_fire_visuals() -> void:
 		fire_light.enabled = is_lit
 	if _embers != null:
 		_embers.emitting = is_lit
+	set_process(is_lit)
 	if interact_zone != null:
+		_last_prompt_mins = -2
 		_update_prompt()
 
 

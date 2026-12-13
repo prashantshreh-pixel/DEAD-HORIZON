@@ -30,8 +30,11 @@ func _process(delta: float) -> void:
 	if halo_light != null:
 		var dark := TimeManager.is_night() or TimeManager.get_phase() == TimeManager.DayPhase.SUNSET
 		var target_energy := (0.45 if is_flashlight_on else 0.28) if dark else 0.0
-		halo_light.energy = lerpf(halo_light.energy, target_energy, clampf(delta * 4.0, 0.0, 1.0))
-		halo_light.enabled = halo_light.energy > 0.02
+		if not is_equal_approx(halo_light.energy, target_energy):
+			halo_light.energy = lerpf(halo_light.energy, target_energy, clampf(delta * 4.0, 0.0, 1.0))
+			if absf(halo_light.energy - target_energy) < 0.005:
+				halo_light.energy = target_energy
+			halo_light.enabled = halo_light.energy > 0.02
 
 
 func _unhandled_input(event: InputEvent) -> void:

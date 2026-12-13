@@ -6,6 +6,8 @@ extends Interactable
 @export var danger_check_radius: float = 175.0
 
 var _is_sleeping: bool = false
+var _sleep_tween: Tween = null
+var _active_fade_layer: CanvasLayer = null
 
 
 func _ready() -> void:
@@ -37,7 +39,7 @@ func _is_enemy_nearby() -> bool:
 			continue
 		if z.ai.current_state == ZombieAI.State.CHASING or z.ai.current_state == ZombieAI.State.ATTACKING:
 			return true
-		if z.global_position.distance_to(global_position) <= danger_check_radius:
+		if z.global_position.distance_squared_to(global_position) <= danger_check_radius * danger_check_radius:
 			return true
 	return false
 
@@ -65,23 +67,34 @@ func _begin_sleep_sequence(player: PlayerController) -> void:
 	rect.add_child(lbl)
 	fade_layer.add_child(rect)
 	get_tree().current_scene.add_child(fade_layer)
+	_active_fade_layer = fade_layer
 
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(rect, "color:a", 0.94, 0.35)
-	tw.tween_property(lbl, "modulate:a", 1.0, 0.35)
-	tw.chain().tween_interval(0.55)
-	tw.chain().tween_callback(func():
+	_sleep_tween = create_tween()
+	_sleep_tween.set_parallel(true)
+	_sleep_tween.tween_property(rect, "color:a", 0.94, 0.35)
+	_sleep_tween.tween_property(lbl, "modulate:a", 1.0, 0.35)
+	_sleep_tween.chain().tween_interval(0.55)
+	_sleep_tween.chain().tween_callback(func():
 		TimeManager.advance_hours(rest_duration_hours)
 		if is_instance_valid(player) and player.stats != null:
 			player.stats.rest_hours(rest_duration_hours)
 	)
-	tw.chain().set_parallel(true)
-	tw.tween_property(rect, "color:a", 0.0, 0.4)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.3)
-	tw.chain().tween_callback(func():
-		fade_layer.queue_free()
+	_sleep_tween.chain().set_parallel(true)
+	_sleep_tween.tween_property(rect, "color:a", 0.0, 0.4)
+	_sleep_tween.tween_property(lbl, "modulate:a", 0.0, 0.3)
+	_sleep_tween.chain().tween_callback(func():
+		if is_instance_valid(_active_fade_layer):
+			_active_fade_layer.queue_free()
+		_active_fade_layer = null
 		_is_sleeping = false
 		GameManager.set_state(GameManager.GameState.PLAYING)
 		GameManager.notify("Rested %d hours. It is now %s." % [int(rest_duration_hours), TimeManager.get_day_time_label()], "loot")
 	)
+
+
+func _exit_tree() -> void:
+	if _sleep_tween != null and _sleep_tween.is_valid():
+		_sleep_tween.kill()
+	if _active_fade_layer != null and is_instance_valid(_active_fade_layer):
+		_active_fade_layer.queue_free()
+	_active_fade_layer = null

@@ -30,6 +30,7 @@ const NAV_HALF_EXTENT := Vector2(640.0, 390.0)
 
 var debug_enabled: bool = false
 var killed_enemy_ids: Array[String] = []
+var _nav_rebake_pending: bool = false
 
 
 func _ready() -> void:
@@ -47,9 +48,16 @@ func _ready() -> void:
 
 
 func rebake_navigation() -> void:
-	if Engine.is_editor_hint() or nav_region == null:
+	if Engine.is_editor_hint() or nav_region == null or _nav_rebake_pending:
 		return
+	_nav_rebake_pending = true
 	call_deferred("_bake_nav_deferred")
+
+
+func _exit_tree() -> void:
+	_nav_rebake_pending = false
+	if InventoryManager != null and InventoryManager.drop_requested.is_connected(_on_inventory_drop_requested):
+		InventoryManager.drop_requested.disconnect(_on_inventory_drop_requested)
 
 
 func spawn_item_pickup(item_id: String, quantity: int, durability: int, world_pos: Vector2) -> void:
@@ -83,10 +91,11 @@ func get_structures_container() -> Node2D:
 
 func get_nearby_crafting_stations(world_pos: Vector2, radius: float = 125.0) -> Array[String]:
 	var found: Array[String] = []
+	var radius_sq := radius * radius
 	for node in get_tree().get_nodes_in_group("crafting_stations"):
 		if node is PlaceableStructure:
 			var ps := node as PlaceableStructure
-			if not ps.crafting_station_tag.is_empty() and ps.global_position.distance_to(world_pos) <= radius:
+			if not ps.crafting_station_tag.is_empty() and ps.global_position.distance_squared_to(world_pos) <= radius_sq:
 				if not found.has(ps.crafting_station_tag):
 					found.append(ps.crafting_station_tag)
 	return found
@@ -353,8 +362,10 @@ func _initialize_navigation() -> void:
 
 
 func _bake_nav_deferred() -> void:
-	if nav_region == null or nav_region.navigation_polygon == null:
+	if not is_inside_tree() or nav_region == null or nav_region.navigation_polygon == null:
+		_nav_rebake_pending = false
 		return
 	await get_tree().physics_frame
-	if is_instance_valid(nav_region):
+	_nav_rebake_pending = false
+	if is_inside_tree() and is_instance_valid(nav_region) and nav_region.navigation_polygon != null:
 		nav_region.bake_navigation_polygon(false)

@@ -1,6 +1,7 @@
 extends Node
 ## Pooled global & 2D spatial audio playback manager with auto-loaded SFX/ambience
-## library, automatic Day/Night ambience switching, and persisted volume settings.
+## library, automatic Day/Night ambience switching, persisted volume settings,
+## and leak-free shutdown across both real audio drivers and headless Dummy driver.
 
 const GLOBAL_SFX_POOL_SIZE: int = 8
 const SPATIAL_SFX_POOL_SIZE: int = 12
@@ -20,16 +21,23 @@ var _ambience_player: AudioStreamPlayer
 var _global_cursor: int = 0
 var _spatial_cursor: int = 0
 var _active_ambience_name: String = ""
+var _is_dummy_audio: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_is_dummy_audio = (AudioServer.get_driver_name() == "Dummy")
 	_load_settings()
 	_build_pools()
 	_load_audio_libraries()
 	_apply_bus_volumes()
 	if not TimeManager.phase_changed.is_connected(_on_phase_changed):
 		TimeManager.phase_changed.connect(_on_phase_changed)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		shutdown_audio()
 
 
 func _build_pools() -> void:
@@ -93,7 +101,7 @@ func _apply_bus_volumes() -> void:
 
 
 func play_named_sfx(sfx_name: String, volume_offset_db: float = -4.0, pitch_jitter: float = 0.07) -> void:
-	if sfx_volume <= 0.001:
+	if _is_dummy_audio or sfx_volume <= 0.001:
 		return
 	var stream: AudioStream = _sfx_library.get(sfx_name, null) as AudioStream
 	if stream == null:
@@ -103,7 +111,7 @@ func play_named_sfx(sfx_name: String, volume_offset_db: float = -4.0, pitch_jitt
 
 
 func play_named_sfx_at(sfx_name: String, world_pos: Vector2, volume_offset_db: float = -3.0, pitch_jitter: float = 0.08) -> void:
-	if sfx_volume <= 0.001:
+	if _is_dummy_audio or sfx_volume <= 0.001:
 		return
 	var stream: AudioStream = _sfx_library.get(sfx_name, null) as AudioStream
 	if stream == null:
@@ -113,7 +121,7 @@ func play_named_sfx_at(sfx_name: String, world_pos: Vector2, volume_offset_db: f
 
 
 func play_sfx(stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float = 0.05) -> void:
-	if stream == null or _global_players.is_empty():
+	if _is_dummy_audio or stream == null or _global_players.is_empty():
 		return
 	var player := _global_players[_global_cursor]
 	_global_cursor = (_global_cursor + 1) % _global_players.size()
@@ -124,7 +132,7 @@ func play_sfx(stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float =
 
 
 func play_sfx_at(stream: AudioStream, world_pos: Vector2, volume_db: float = 0.0, pitch_jitter: float = 0.08) -> void:
-	if stream == null or _spatial_players.is_empty():
+	if _is_dummy_audio or stream == null or _spatial_players.is_empty():
 		return
 	var player := _spatial_players[_spatial_cursor]
 	_spatial_cursor = (_spatial_cursor + 1) % _spatial_players.size()
@@ -141,17 +149,19 @@ func start_world_ambience() -> void:
 
 
 func play_named_ambience(ambience_name: String) -> void:
-	if _active_ambience_name == ambience_name and _ambience_player.playing:
+	if _active_ambience_name == ambience_name and (_is_dummy_audio or (_ambience_player != null and _ambience_player.playing)):
 		return
 	var stream: AudioStream = _ambience_library.get(ambience_name, null) as AudioStream
 	if stream == null:
 		return
 	_active_ambience_name = ambience_name
+	if _is_dummy_audio:
+		return
 	play_ambience(stream, linear_to_db(maxf(ambience_volume, 0.0001)) - 8.0)
 
 
 func play_ambience(stream: AudioStream, volume_db: float = -10.0) -> void:
-	if stream == null or _ambience_player == null:
+	if _is_dummy_audio or stream == null or _ambience_player == null:
 		return
 	if _ambience_player.stream == stream and _ambience_player.playing:
 		return
@@ -162,12 +172,28 @@ func play_ambience(stream: AudioStream, volume_db: float = -10.0) -> void:
 
 func stop_ambience() -> void:
 	_active_ambience_name = ""
-	if _ambience_player != null:
+	if _ambience_player != null and is_instance_valid(_ambience_player):
 		_ambience_player.stop()
+		_ambience_player.stream = null
+
+
+func shutdown_audio() -> void:
+	_active_ambience_name = ""
+	if _ambience_player != null and is_instance_valid(_ambience_player):
+		_ambience_player.stop()
+		_ambience_player.stream = null
+	for p in _global_players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	for p2d in _spatial_players:
+		if is_instance_valid(p2d):
+			p2d.stop()
+			p2d.stream = null
 
 
 func _on_ambience_finished() -> void:
-	if not _active_ambience_name.is_empty() and _ambience_player != null and _ambience_player.stream != null:
+	if not _is_dummy_audio and not _active_ambience_name.is_empty() and _ambience_player != null and _ambience_player.stream != null:
 		_ambience_player.play()
 
 
@@ -204,17 +230,10 @@ func _load_settings() -> void:
 
 
 func _exit_tree() -> void:
-	_active_ambience_name = ""
-	if _ambience_player != null:
-		_ambience_player.stop()
-		_ambience_player.stream = null
-	for p in _global_players:
-		if is_instance_valid(p):
-			p.stop()
-			p.stream = null
-	for p2d in _spatial_players:
-		if is_instance_valid(p2d):
-			p2d.stop()
-			p2d.stream = null
+	if TimeManager != null and TimeManager.phase_changed.is_connected(_on_phase_changed):
+		TimeManager.phase_changed.disconnect(_on_phase_changed)
+	shutdown_audio()
+	_global_players.clear()
+	_spatial_players.clear()
 	_sfx_library.clear()
 	_ambience_library.clear()

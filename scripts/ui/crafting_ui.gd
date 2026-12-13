@@ -38,6 +38,14 @@ func _ready() -> void:
 	btn_craft.pressed.connect(_on_craft_pressed)
 	btn_close.pressed.connect(close_crafting)
 	InventoryManager.inventory_changed.connect(refresh)
+	set_process(false)
+
+
+func _exit_tree() -> void:
+	if InventoryManager != null and InventoryManager.inventory_changed.is_connected(refresh):
+		InventoryManager.inventory_changed.disconnect(refresh)
+	_selected_recipe = null
+	_crafting_system = null
 
 
 func bind_crafting_system(cs: CraftingSystem) -> void:
@@ -75,7 +83,7 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
-	if not is_inside_tree() or _crafting_system == null:
+	if not visible or not is_inside_tree() or _crafting_system == null:
 		return
 	_rebuild_recipe_list()
 	_refresh_detail()
@@ -214,11 +222,13 @@ func _on_craft_pressed() -> void:
 	craft_progress.visible = true
 	btn_craft.disabled = true
 	btn_craft.text = "Crafting..."
+	set_process(true)
 
 
 func _cancel_crafting() -> void:
 	_is_crafting = false
 	_craft_elapsed = 0.0
+	set_process(false)
 	if craft_progress != null:
 		craft_progress.visible = false
 		craft_progress.value = 0.0

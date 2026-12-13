@@ -4,23 +4,38 @@ extends Node
 ## Morning (06-12), Daytime (12-18), Sunset (18-21), and Night (21-06),
 ## combined cleanly with WeatherManager conditions.
 
+const COLOR_NIGHT := Color("#1A2238")
+const COLOR_DAWN := Color("#B8C6DF")
+const COLOR_SUNSET := Color("#F0AE6C")
+const COLOR_DUSK := Color("#694D68")
+const COLOR_WEATHER_FOG := Color(0.86, 0.90, 0.92, 1.0)
+const COLOR_WEATHER_RAIN := Color(0.80, 0.85, 0.92, 1.0)
+const COLOR_WEATHER_STORM := Color(0.64, 0.69, 0.78, 1.0)
+
 var _canvas_modulate: CanvasModulate = null
 var _target_tint: Color = Color.WHITE
 
 
 func _ready() -> void:
 	_canvas_modulate = CanvasModulate.new()
-	_canvas_modulate.color = _compute_target_tint()
+	_target_tint = _compute_target_tint()
+	_canvas_modulate.color = _target_tint
 	add_child(_canvas_modulate)
 	if not TimeManager.phase_changed.is_connected(_on_phase_changed):
 		TimeManager.phase_changed.connect(_on_phase_changed)
+
+
+func _exit_tree() -> void:
+	if TimeManager != null and TimeManager.phase_changed.is_connected(_on_phase_changed):
+		TimeManager.phase_changed.disconnect(_on_phase_changed)
 
 
 func _process(delta: float) -> void:
 	if _canvas_modulate == null:
 		return
 	_target_tint = _compute_target_tint()
-	_canvas_modulate.color = _canvas_modulate.color.lerp(_target_tint, clampf(delta * 2.8, 0.0, 1.0))
+	if not _canvas_modulate.color.is_equal_approx(_target_tint):
+		_canvas_modulate.color = _canvas_modulate.color.lerp(_target_tint, clampf(delta * 2.8, 0.0, 1.0))
 
 
 func get_darkness_factor() -> float:
@@ -42,9 +57,9 @@ func _compute_target_tint() -> Color:
 		# Dawn -> crisp Morning
 		var t := (hour - 5.5) / 3.0
 		if t < 0.45:
-			time_tint = Color("#1A2238").lerp(Color("#B8C6DF"), t / 0.45)
+			time_tint = COLOR_NIGHT.lerp(COLOR_DAWN, t / 0.45)
 		else:
-			time_tint = Color("#B8C6DF").lerp(Color.WHITE, (t - 0.45) / 0.55)
+			time_tint = COLOR_DAWN.lerp(Color.WHITE, (t - 0.45) / 0.55)
 	elif hour >= 8.5 and hour < 17.5:
 		# Clear Daylight
 		time_tint = Color.WHITE
@@ -52,23 +67,23 @@ func _compute_target_tint() -> Color:
 		# Golden-amber Sunset -> Dusk Violet -> Deep Night
 		var t := (hour - 17.5) / 3.5
 		if t < 0.45:
-			time_tint = Color.WHITE.lerp(Color("#F0AE6C"), t / 0.45)
+			time_tint = Color.WHITE.lerp(COLOR_SUNSET, t / 0.45)
 		elif t < 0.78:
-			time_tint = Color("#F0AE6C").lerp(Color("#694D68"), (t - 0.45) / 0.33)
+			time_tint = COLOR_SUNSET.lerp(COLOR_DUSK, (t - 0.45) / 0.33)
 		else:
-			time_tint = Color("#694D68").lerp(Color("#1A2238"), (t - 0.78) / 0.22)
+			time_tint = COLOR_DUSK.lerp(COLOR_NIGHT, (t - 0.78) / 0.22)
 	else:
 		# Deep Night (21:00 - 05:30) — PointLight2D sources punch cleanly through darkness
-		time_tint = Color("#1A2238")
+		time_tint = COLOR_NIGHT
 
 	var weather_tint := Color.WHITE
 	match GameManager.current_weather:
 		"Fog":
-			weather_tint = Color(0.86, 0.90, 0.92, 1.0)
+			weather_tint = COLOR_WEATHER_FOG
 		"Rain":
-			weather_tint = Color(0.80, 0.85, 0.92, 1.0)
+			weather_tint = COLOR_WEATHER_RAIN
 		"Storm":
-			weather_tint = Color(0.64, 0.69, 0.78, 1.0)
+			weather_tint = COLOR_WEATHER_STORM
 
 	return time_tint * weather_tint
 

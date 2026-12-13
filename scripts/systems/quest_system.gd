@@ -18,6 +18,18 @@ func _ready() -> void:
 		InventoryManager.item_added.connect(_on_item_added)
 
 
+func _exit_tree() -> void:
+	if GameManager != null:
+		if GameManager.location_discovered.is_connected(_on_location_discovered):
+			GameManager.location_discovered.disconnect(_on_location_discovered)
+		if GameManager.note_collected.is_connected(_on_note_collected):
+			GameManager.note_collected.disconnect(_on_note_collected)
+		if GameManager.region_changed.is_connected(_on_region_changed):
+			GameManager.region_changed.disconnect(_on_region_changed)
+	if InventoryManager != null and InventoryManager.item_added.is_connected(_on_item_added):
+		InventoryManager.item_added.disconnect(_on_item_added)
+
+
 func reset_quests() -> void:
 	active_quest_ids.clear()
 	completed_quest_ids.clear()

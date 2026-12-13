@@ -29,6 +29,7 @@ var _slash_tween: Tween = null
 
 func _ready() -> void:
 	_build_slash_visual()
+	set_process(false)
 
 
 func _process(delta: float) -> void:
@@ -39,6 +40,14 @@ func _process(delta: float) -> void:
 		_dodge_timer -= delta
 		if _dodge_timer <= 0.0:
 			_end_dodge()
+
+	if not is_dodging and _attack_cooldown <= 0.0 and _dodge_cooldown <= 0.0:
+		set_process(false)
+
+
+func _exit_tree() -> void:
+	if _slash_tween != null and _slash_tween.is_valid():
+		_slash_tween.kill()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -73,6 +82,7 @@ func _try_dodge() -> void:
 	is_invulnerable = true
 	_dodge_timer = DODGE_DURATION
 	_dodge_cooldown = DODGE_COOLDOWN
+	set_process(true)
 	dodge_velocity = dir * DODGE_SPEED
 	if player.sprite != null:
 		player.sprite.modulate = Color(0.82, 0.92, 1.0, 0.62)
@@ -108,6 +118,7 @@ func _try_melee_attack() -> void:
 		player.stats.drain_stamina(stam_cost)
 
 	_attack_cooldown = cooldown
+	set_process(true)
 	var aim_vec := (get_global_mouse_position() - player.global_position)
 	var aim_dir := aim_vec.normalized() if aim_vec.length_squared() > 4.0 else player.facing_direction.normalized()
 	if aim_dir.length_squared() < 0.01:
@@ -123,6 +134,7 @@ func _try_melee_attack() -> void:
 	melee_swung.emit(weapon_name)
 
 	var hit_any := false
+	var max_reach_sq := (reach + 14.0) * (reach + 14.0)
 	var kb_force := 210.0 if weapon == null else (195.0 if weapon.item_id == "improvised_axe" else 165.0)
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is ZombieController):
@@ -131,11 +143,11 @@ func _try_melee_attack() -> void:
 		if zombie.is_dead:
 			continue
 		var to_enemy := zombie.global_position - player.global_position
-		var dist := to_enemy.length()
-		if dist > reach + 14.0:
+		var dist_sq := to_enemy.length_squared()
+		if dist_sq > max_reach_sq:
 			continue
-		var dir_to := to_enemy.normalized() if dist > 0.1 else aim_dir
-		if dist > 20.0 and dir_to.dot(aim_dir) < 0.12:
+		var dir_to := to_enemy.normalized() if dist_sq > 0.01 else aim_dir
+		if dist_sq > 400.0 and dir_to.dot(aim_dir) < 0.12:
 			continue
 		zombie.take_damage(dmg, dir_to * kb_force, player)
 		hit_any = true
@@ -190,6 +202,7 @@ func _play_slash_arc(aim_dir: Vector2, reach: float, armed: bool) -> void:
 func _try_ranged_attack(weapon: ItemData) -> void:
 	if not weapon.ammo_item_id.is_empty() and not InventoryManager.has_item(weapon.ammo_item_id, 1):
 		_attack_cooldown = 0.25
+		set_process(true)
 		AudioManager.play_named_sfx("flashlight_click", -2.0, 0.05)
 		GameManager.notify("Out of ammo for %s!" % weapon.display_name, "warning")
 		return
@@ -198,6 +211,7 @@ func _try_ranged_attack(weapon: ItemData) -> void:
 		InventoryManager.remove_item(weapon.ammo_item_id, 1)
 
 	_attack_cooldown = 0.32
+	set_process(true)
 	var aim_vec := get_global_mouse_position() - player.global_position
 	var aim_dir := aim_vec.normalized() if aim_vec.length_squared() > 4.0 else player.facing_direction.normalized()
 	if aim_dir.length_squared() < 0.01:
@@ -233,8 +247,8 @@ func _try_ranged_attack(weapon: ItemData) -> void:
 		var proj := to_z.dot(aim_dir)
 		if proj < 0.0 or proj > best_proj:
 			continue
-		var perp := (to_z - aim_dir * proj).length()
-		if perp <= 22.0:
+		var perp_sq := (to_z - aim_dir * proj).length_squared()
+		if perp_sq <= 484.0:
 			best_proj = proj
 			best_zombie = z
 
@@ -251,8 +265,9 @@ func _try_ranged_attack(weapon: ItemData) -> void:
 
 
 func _spawn_bullet_tracer(from_pos: Vector2, to_pos: Vector2) -> void:
-	var root_scene := get_tree().current_scene
-	if root_scene == null:
+	var world_nodes := get_tree().get_nodes_in_group("world_manager")
+	var host: Node = world_nodes[0] if not world_nodes.is_empty() else get_tree().current_scene
+	if host == null:
 		return
 	var line := Line2D.new()
 	line.z_index = 35
@@ -260,7 +275,7 @@ func _spawn_bullet_tracer(from_pos: Vector2, to_pos: Vector2) -> void:
 	line.default_color = Color(1.0, 0.88, 0.55, 0.95)
 	line.add_point(from_pos)
 	line.add_point(to_pos)
-	root_scene.add_child(line)
+	host.add_child(line)
 	var tw := line.create_tween()
 	tw.tween_property(line, "modulate:a", 0.0, 0.12)
 	tw.tween_callback(line.queue_free)

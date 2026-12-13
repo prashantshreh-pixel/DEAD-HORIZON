@@ -64,8 +64,7 @@ func _grant_starter_supplies() -> void:
 	InventoryManager.add_item("water_bottle", 1)
 	InventoryManager.add_item("canned_food", 1)
 	if InventoryManager.get_equipped_item_data("Secondary") == null:
-		InventoryManager.equipment["Secondary"] = {"item_id": "flashlight", "quantity": 1, "durability": 0}
-		InventoryManager.equipment_changed.emit("Secondary")
+		InventoryManager.set_equipment_slot("Secondary", {"item_id": "flashlight", "quantity": 1, "durability": 0})
 
 
 func save_current_game(slot_name: String = SaveManager.DEFAULT_SLOT) -> bool:
@@ -351,3 +350,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			TimeManager.advance_hours(3.0)
 			GameManager.notify("Skipped +3 hours -> %s" % TimeManager.get_day_time_label(), "info")
 			get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	if GameManager != null:
+		if GameManager.container_open_requested.is_connected(_on_container_open_requested):
+			GameManager.container_open_requested.disconnect(_on_container_open_requested)
+		if GameManager.region_travel_requested.is_connected(_on_region_travel_requested):
+			GameManager.region_travel_requested.disconnect(_on_region_travel_requested)
+		if GameManager.crafting_open_requested.is_connected(_on_crafting_open_requested):
+			GameManager.crafting_open_requested.disconnect(_on_crafting_open_requested)
+		if GameManager.finale_requested.is_connected(_on_finale_requested):
+			GameManager.finale_requested.disconnect(_on_finale_requested)
+	if InventoryManager != null and InventoryManager.placement_requested.is_connected(_on_placement_requested):
+		InventoryManager.placement_requested.disconnect(_on_placement_requested)
+	_region_snapshots.clear()
+	_active_world = null

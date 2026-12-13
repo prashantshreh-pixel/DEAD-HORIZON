@@ -23,6 +23,12 @@ func _ready() -> void:
 	InventoryManager.inventory_changed.connect(refresh)
 
 
+func _exit_tree() -> void:
+	if InventoryManager != null and InventoryManager.inventory_changed.is_connected(refresh):
+		InventoryManager.inventory_changed.disconnect(refresh)
+	_active_container = null
+
+
 func open_container(container: LootContainer) -> void:
 	if container == null:
 		return
@@ -64,6 +70,8 @@ func refresh() -> void:
 
 
 func _rebuild_container_grid(slot_count: int) -> void:
+	if _container_buttons.size() == slot_count:
+		return
 	for child in container_grid.get_children():
 		child.queue_free()
 	_container_buttons.clear()

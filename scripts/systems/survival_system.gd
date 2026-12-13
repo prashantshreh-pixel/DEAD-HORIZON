@@ -23,6 +23,11 @@ func _ready() -> void:
 		InventoryManager.item_used.connect(_on_item_used)
 
 
+func _exit_tree() -> void:
+	if InventoryManager != null and InventoryManager.item_used.is_connected(_on_item_used):
+		InventoryManager.item_used.disconnect(_on_item_used)
+
+
 func _process(delta: float) -> void:
 	if stats == null or stats.is_dead or not GameManager.is_gameplay_active():
 		return

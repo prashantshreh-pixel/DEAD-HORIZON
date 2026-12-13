@@ -38,6 +38,9 @@ var equipment: Dictionary = {}
 ## Indices into `slots` bound to hotkeys 1..6
 var quickbar_indices: Array[int] = [0, 1, 2, 3, 4, 5]
 var selected_quickbar_slot: int = 0
+var _cached_weight: float = 0.0
+var _cached_recipes: Array[CraftingRecipe] = []
+var _suppress_change_signals: bool = false
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 func _load_registries() -> void:
 	item_registry.clear()
 	recipe_registry.clear()
+	_cached_recipes.clear()
 
 	for res in _load_resources_in_dir(ITEMS_DIR):
 		if res is ItemData and not res.item_id.is_empty():
@@ -96,10 +100,18 @@ func get_item_data(item_id: String) -> ItemData:
 
 
 func get_all_recipes() -> Array[CraftingRecipe]:
-	var list: Array[CraftingRecipe] = []
-	for recipe in recipe_registry.values():
-		list.append(recipe as CraftingRecipe)
-	return list
+	if _cached_recipes.is_empty() and not recipe_registry.is_empty():
+		for recipe in recipe_registry.values():
+			_cached_recipes.append(recipe as CraftingRecipe)
+	return _cached_recipes.duplicate()
+
+
+func set_equipment_slot(slot_name: String, slot_dict: Dictionary) -> void:
+	if not equipment.has(slot_name):
+		return
+	equipment[slot_name] = slot_dict
+	equipment_changed.emit(slot_name)
+	_emit_all_changed()
 
 
 func get_max_weight() -> float:
@@ -112,7 +124,7 @@ func get_max_weight() -> float:
 	return BASE_MAX_WEIGHT + bonus
 
 
-func get_current_weight() -> float:
+func recalculate_weight() -> float:
 	var total: float = 0.0
 	for slot in slots:
 		if slot.is_empty():
@@ -125,11 +137,16 @@ func get_current_weight() -> float:
 			var data := get_item_data(str(eq_slot.get("item_id", "")))
 			if data != null:
 				total += data.weight * int(eq_slot.get("quantity", 1))
-	return snappedf(total, 0.01)
+	_cached_weight = snappedf(total, 0.01)
+	return _cached_weight
+
+
+func get_current_weight() -> float:
+	return _cached_weight
 
 
 func is_overencumbered() -> bool:
-	return get_current_weight() > get_max_weight()
+	return _cached_weight > get_max_weight()
 
 
 ## Returns the leftover quantity that could not fit (0 means all added).
@@ -490,6 +507,7 @@ func transfer_from_external(ext_idx: int, ext_slots: Array[Dictionary]) -> bool:
 
 func take_all_from_external(ext_slots: Array[Dictionary]) -> int:
 	var total_moved := 0
+	_suppress_change_signals = true
 	for i in range(ext_slots.size()):
 		if ext_slots[i].is_empty():
 			continue
@@ -497,6 +515,9 @@ func take_all_from_external(ext_slots: Array[Dictionary]) -> int:
 		if transfer_from_external(i, ext_slots):
 			var after_qty := int(ext_slots[i].get("quantity", 0)) if not ext_slots[i].is_empty() else 0
 			total_moved += (before_qty - after_qty)
+	_suppress_change_signals = false
+	if total_moved > 0:
+		_emit_all_changed()
 	return total_moved
 
 
@@ -508,8 +529,17 @@ func _find_first_empty_slot() -> int:
 
 
 func _emit_all_changed() -> void:
+	recalculate_weight()
+	if _suppress_change_signals:
+		return
 	inventory_changed.emit()
-	weight_changed.emit(get_current_weight(), get_max_weight())
+	weight_changed.emit(_cached_weight, get_max_weight())
+
+
+func _exit_tree() -> void:
+	_cached_recipes.clear()
+	item_registry.clear()
+	recipe_registry.clear()
 
 
 func serialize() -> Dictionary:

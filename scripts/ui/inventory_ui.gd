@@ -52,7 +52,14 @@ func _ready() -> void:
 
 	InventoryManager.inventory_changed.connect(refresh)
 	InventoryManager.equipment_changed.connect(_on_equipment_changed)
-	refresh()
+
+
+func _exit_tree() -> void:
+	if InventoryManager != null:
+		if InventoryManager.inventory_changed.is_connected(refresh):
+			InventoryManager.inventory_changed.disconnect(refresh)
+		if InventoryManager.equipment_changed.is_connected(_on_equipment_changed):
+			InventoryManager.equipment_changed.disconnect(_on_equipment_changed)
 
 
 func open_inventory() -> void:
@@ -77,7 +84,7 @@ func toggle_inventory() -> void:
 
 
 func refresh() -> void:
-	if not is_inside_tree():
+	if not visible or not is_inside_tree():
 		return
 	_refresh_weight()
 	_refresh_equipment()

@@ -162,6 +162,11 @@ func _play_hit_feedback() -> void:
 	_sway_tween.tween_property(sprite, "rotation_degrees", 0.0, 0.06)
 
 
+func _exit_tree() -> void:
+	if _sway_tween != null and _sway_tween.is_valid():
+		_sway_tween.kill()
+
+
 func _setup_chip_particles() -> void:
 	_particles = CPUParticles2D.new()
 	_particles.one_shot = true

@@ -144,9 +144,9 @@ func _run_suite() -> void:
 	_assert_ok(term is ResearchTerminal, "12b. Blackridge Research Terminal ready")
 
 	# Verify Tactical Vest damage mitigation & Field Backpack carry capacity
-	InventoryManager.equipment["Backpack"] = {"item_id": "field_backpack", "quantity": 1, "durability": 0}
+	InventoryManager.set_equipment_slot("Backpack", {"item_id": "field_backpack", "quantity": 1, "durability": 0})
 	_assert_ok(is_equal_approx(InventoryManager.get_max_weight(), 55.0), "13a. Field Backpack expands max carry weight to 55 kg")
-	InventoryManager.equipment["Body"] = {"item_id": "tactical_vest", "quantity": 1, "durability": 0}
+	InventoryManager.set_equipment_slot("Body", {"item_id": "tactical_vest", "quantity": 1, "durability": 0})
 	var hp_before := br_world.player.stats.health
 	br_world.player.stats.apply_damage(20.0, "Brute Attack", 0.0)
 	_assert_ok(is_equal_approx(hp_before - br_world.player.stats.health, 13.0), "13b. Tactical Vest mitigates 35%% attack damage (20 -> 13)")
@@ -170,6 +170,20 @@ func _run_suite() -> void:
 	end_ui.call("_select_ending", "rebuild")
 	_assert_ok(GameManager.completed_ending_id == "rebuild", "16. Finale Multiple Endings modal records chosen ending")
 	end_ui.call("close_finale")
+
+	# 17. Optimization & Memory Leak Stress Verification
+	var cached_w := InventoryManager.get_current_weight()
+	var exact_w := InventoryManager.recalculate_weight()
+	_assert_ok(is_equal_approx(cached_w, exact_w), "17a. Cached inventory weight matches exact weight (%.2f kg)" % cached_w)
+
+	for rid_hop in ["01_greenfield_village", "02_whispering_woods", "03_ashford_city", "04_ironworks_district", "01_greenfield_village"]:
+		main.call("_load_region", rid_hop, "default", true)
+		await get_tree().process_frame
+	await get_tree().process_frame
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert_ok(orphans == 0, "17b. Multi-region travel round-trip produced 0 orphan nodes (found %d)" % orphans)
+	_assert_ok(not main.get_node("BuildingSystem").is_processing(), "17c. Idle BuildingSystem disables _process")
+	_assert_ok(not main.get_node("CraftingUI").is_processing(), "17d. Idle CraftingUI disables _process")
 
 	# Cleanup QA test slot so user save slot stays pristine
 	SaveManager.delete_save(TEST_SLOT)

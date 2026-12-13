@@ -17,6 +17,11 @@ func _ready() -> void:
 	GameManager.region_changed.connect(_on_region_changed)
 
 
+func _exit_tree() -> void:
+	if GameManager != null and GameManager.region_changed.is_connected(_on_region_changed):
+		GameManager.region_changed.disconnect(_on_region_changed)
+
+
 func open_map() -> void:
 	_selected_region_id = GameManager.current_region_id
 	visible = true
@@ -45,7 +50,7 @@ func _on_region_changed(region_id: String, _dname: String) -> void:
 
 
 func refresh() -> void:
-	if not is_inside_tree():
+	if not visible or not is_inside_tree():
 		return
 	for c in region_list.get_children():
 		c.queue_free()

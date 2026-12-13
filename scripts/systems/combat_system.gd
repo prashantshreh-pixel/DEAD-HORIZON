@@ -6,8 +6,9 @@ extends RefCounted
 static func spawn_floating_text(anchor: Node, world_pos: Vector2, text: String, color: Color = Color("#E2DDD3")) -> void:
 	if anchor == null or not anchor.is_inside_tree():
 		return
-	var root := anchor.get_tree().current_scene
-	if root == null:
+	var world_nodes := anchor.get_tree().get_nodes_in_group("world_manager")
+	var host: Node = world_nodes[0] if not world_nodes.is_empty() else anchor.get_tree().current_scene
+	if host == null:
 		return
 
 	var holder := Node2D.new()
@@ -24,7 +25,7 @@ static func spawn_floating_text(anchor: Node, world_pos: Vector2, text: String, 
 	lbl.add_theme_color_override("font_outline_color", Color("#1B1F23"))
 	lbl.add_theme_constant_override("outline_size", 3)
 	holder.add_child(lbl)
-	root.add_child(holder)
+	host.add_child(holder)
 
 	var tw := holder.create_tween()
 	tw.set_parallel(true)

@@ -15,17 +15,20 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if gather_bar != null:
 		gather_bar.visible = false
+	set_process(false)
 
 
 func set_target(interactable: Interactable) -> void:
 	_target = interactable
 	if _target == null or not is_instance_valid(_target):
 		visible = false
+		set_process(false)
 		if gather_bar != null:
 			gather_bar.visible = false
 		return
 	_update_label(_target.get_prompt_text())
 	visible = true
+	set_process(true)
 	_update_screen_position()
 
 
@@ -40,6 +43,7 @@ func set_gather_progress(progress: float, active: bool) -> void:
 func _process(_delta: float) -> void:
 	if _target == null or not is_instance_valid(_target):
 		visible = false
+		set_process(false)
 		return
 	_update_label(_target.get_prompt_text())
 	_update_screen_position()

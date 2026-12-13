@@ -35,10 +35,28 @@ extends CanvasLayer
 @onready var infection_bar: ProgressBar = %InfectionBar
 @onready var infection_val: Label = %InfectionVal
 
+const COLOR_CLOCK_MORNING := Color("#B8D0EC")
+const COLOR_CLOCK_DAY := Color("#E2DDD3")
+const COLOR_CLOCK_SUNSET := Color("#E89B4A")
+const COLOR_CLOCK_NIGHT := Color("#E06666")
+const COLOR_FLASHLIGHT_ON := Color("#EBB258")
+const COLOR_FLASHLIGHT_OFF := Color("#8A949A")
+const COLOR_WARN := Color("#E06666")
+const COLOR_LOOT := Color("#C98842")
+const COLOR_INFO := Color("#E2DDD3")
+
 var _quickbar_buttons: Array[InventorySlotButton] = []
 var _toast_timer: float = 0.0
 var _bound_stats: PlayerStats = null
+var _bound_interaction: PlayerInteraction = null
 var _quest_system: QuestSystem = null
+
+var _last_hp_int: int = -1
+var _last_hunger_int: int = -1
+var _last_thirst_int: int = -1
+var _last_stamina_int: int = -1
+var _last_fatigue_int: int = -1
+var _last_infection_int: int = -1
 
 
 func _ready() -> void:
@@ -56,9 +74,42 @@ func _ready() -> void:
 	InventoryManager.inventory_changed.connect(_refresh_inventory_hud)
 	InventoryManager.quickbar_changed.connect(_on_quickbar_changed)
 	InventoryManager.equipment_changed.connect(_on_equipment_changed)
+	TimeManager.minute_changed.connect(_on_minute_changed)
+	TimeManager.phase_changed.connect(_on_phase_changed)
 	_refresh_inventory_hud()
 	_refresh_region_weather()
 	_on_flashlight_toggled(GameManager.is_player_flashlight_on)
+	_refresh_clock()
+	_tint_clock_by_phase(TimeManager.get_phase())
+	set_process(false)
+
+
+func _exit_tree() -> void:
+	if GameManager != null:
+		if GameManager.notification_requested.is_connected(_on_notification_requested):
+			GameManager.notification_requested.disconnect(_on_notification_requested)
+		if GameManager.region_changed.is_connected(_on_region_changed):
+			GameManager.region_changed.disconnect(_on_region_changed)
+		if GameManager.weather_changed.is_connected(_on_weather_changed):
+			GameManager.weather_changed.disconnect(_on_weather_changed)
+		if GameManager.flashlight_toggled.is_connected(_on_flashlight_toggled):
+			GameManager.flashlight_toggled.disconnect(_on_flashlight_toggled)
+		if GameManager.quest_state_changed.is_connected(_refresh_objective):
+			GameManager.quest_state_changed.disconnect(_refresh_objective)
+	if InventoryManager != null:
+		if InventoryManager.inventory_changed.is_connected(_refresh_inventory_hud):
+			InventoryManager.inventory_changed.disconnect(_refresh_inventory_hud)
+		if InventoryManager.quickbar_changed.is_connected(_on_quickbar_changed):
+			InventoryManager.quickbar_changed.disconnect(_on_quickbar_changed)
+		if InventoryManager.equipment_changed.is_connected(_on_equipment_changed):
+			InventoryManager.equipment_changed.disconnect(_on_equipment_changed)
+	if TimeManager != null:
+		if TimeManager.minute_changed.is_connected(_on_minute_changed):
+			TimeManager.minute_changed.disconnect(_on_minute_changed)
+		if TimeManager.phase_changed.is_connected(_on_phase_changed):
+			TimeManager.phase_changed.disconnect(_on_phase_changed)
+	bind_player_interaction(null)
+	bind_player_stats(null)
 
 
 func bind_quest_system(qs: QuestSystem) -> void:
@@ -67,12 +118,18 @@ func bind_quest_system(qs: QuestSystem) -> void:
 
 
 func bind_player_interaction(player_interaction: PlayerInteraction) -> void:
-	if player_interaction == null:
+	if _bound_interaction != null and is_instance_valid(_bound_interaction):
+		if _bound_interaction.nearest_interactable_changed.is_connected(_on_interactable_changed):
+			_bound_interaction.nearest_interactable_changed.disconnect(_on_interactable_changed)
+		if _bound_interaction.gather_progress_changed.is_connected(_on_gather_progress_changed):
+			_bound_interaction.gather_progress_changed.disconnect(_on_gather_progress_changed)
+	_bound_interaction = player_interaction
+	if _bound_interaction == null:
 		return
-	if not player_interaction.nearest_interactable_changed.is_connected(_on_interactable_changed):
-		player_interaction.nearest_interactable_changed.connect(_on_interactable_changed)
-	if not player_interaction.gather_progress_changed.is_connected(_on_gather_progress_changed):
-		player_interaction.gather_progress_changed.connect(_on_gather_progress_changed)
+	if not _bound_interaction.nearest_interactable_changed.is_connected(_on_interactable_changed):
+		_bound_interaction.nearest_interactable_changed.connect(_on_interactable_changed)
+	if not _bound_interaction.gather_progress_changed.is_connected(_on_gather_progress_changed):
+		_bound_interaction.gather_progress_changed.connect(_on_gather_progress_changed)
 
 
 func bind_player_stats(stats: PlayerStats) -> void:
@@ -117,11 +174,27 @@ func set_placement_banner(active: bool, structure_name: String) -> void:
 
 func set_debug_status(enabled: bool) -> void:
 	debug_label.visible = enabled
+	_sync_process_needed()
+
+
+func _sync_process_needed() -> void:
+	set_process(debug_label.visible or _toast_timer > 0.0)
+
+
+func _on_minute_changed(_day: int, _formatted: String, _phase: TimeManager.DayPhase) -> void:
+	_refresh_clock()
+
+
+func _on_phase_changed(new_phase: TimeManager.DayPhase) -> void:
+	_refresh_clock()
+	_tint_clock_by_phase(new_phase)
+
+
+func _refresh_clock() -> void:
+	clock_label.text = TimeManager.get_day_time_label()
 
 
 func _process(delta: float) -> void:
-	clock_label.text = TimeManager.get_day_time_label()
-	_tint_clock_by_phase()
 	if debug_label.visible and GameManager.active_player != null:
 		var pos := GameManager.active_player.global_position
 		var enemy_info := ""
@@ -136,44 +209,63 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			toast_panel.visible = false
+			_sync_process_needed()
 
 
 func _on_health_changed(v: float, mv: float) -> void:
 	hp_bar.max_value = mv
 	hp_bar.value = v
-	hp_val.text = "%d/%d" % [int(ceilf(v)), int(mv)]
+	var disp := int(ceilf(v))
+	if disp != _last_hp_int:
+		_last_hp_int = disp
+		hp_val.text = "%d/%d" % [disp, int(mv)]
 
 
 func _on_hunger_changed(v: float, mv: float) -> void:
 	hunger_bar.max_value = mv
 	hunger_bar.value = v
-	hunger_val.text = "%d%%" % int(roundf(v))
+	var disp := int(roundf(v))
+	if disp != _last_hunger_int:
+		_last_hunger_int = disp
+		hunger_val.text = "%d%%" % disp
 
 
 func _on_thirst_changed(v: float, mv: float) -> void:
 	thirst_bar.max_value = mv
 	thirst_bar.value = v
-	thirst_val.text = "%d%%" % int(roundf(v))
+	var disp := int(roundf(v))
+	if disp != _last_thirst_int:
+		_last_thirst_int = disp
+		thirst_val.text = "%d%%" % disp
 
 
 func _on_stamina_changed(v: float, mv: float) -> void:
 	stamina_bar.max_value = mv
 	stamina_bar.value = v
-	stamina_val.text = "%d%%" % int(roundf(v))
+	var disp := int(roundf(v))
+	if disp != _last_stamina_int:
+		_last_stamina_int = disp
+		stamina_val.text = "%d%%" % disp
 
 
 func _on_fatigue_changed(v: float, mv: float) -> void:
 	fatigue_row.visible = v >= 35.0
 	fatigue_bar.max_value = mv
 	fatigue_bar.value = v
-	fatigue_val.text = "%d%%" % int(roundf(v))
+	var disp := int(roundf(v))
+	if disp != _last_fatigue_int:
+		_last_fatigue_int = disp
+		fatigue_val.text = "%d%%" % disp
 
 
 func _on_infection_changed(v: float, mv: float) -> void:
 	infection_row.visible = v > 0.0
 	infection_bar.max_value = mv
 	infection_bar.value = v
-	infection_val.text = "%d%%" % int(ceilf(v))
+	var disp := int(ceilf(v))
+	if disp != _last_infection_int:
+		_last_infection_int = disp
+		infection_val.text = "%d%%" % disp
 
 
 func _on_region_changed(_rid: String, _dname: String) -> void:
@@ -185,22 +277,22 @@ func _on_flashlight_toggled(is_on: bool) -> void:
 		return
 	if is_on:
 		flashlight_label.text = "Flashlight [F]: ON (Visible!)"
-		flashlight_label.add_theme_color_override("font_color", Color("#EBB258"))
+		flashlight_label.add_theme_color_override("font_color", COLOR_FLASHLIGHT_ON)
 	else:
 		flashlight_label.text = "Flashlight [F]: OFF (Stealth)"
-		flashlight_label.add_theme_color_override("font_color", Color("#8A949A"))
+		flashlight_label.add_theme_color_override("font_color", COLOR_FLASHLIGHT_OFF)
 
 
-func _tint_clock_by_phase() -> void:
-	match TimeManager.get_phase():
+func _tint_clock_by_phase(phase: TimeManager.DayPhase) -> void:
+	match phase:
 		TimeManager.DayPhase.MORNING:
-			clock_label.add_theme_color_override("font_color", Color("#B8D0EC"))
+			clock_label.add_theme_color_override("font_color", COLOR_CLOCK_MORNING)
 		TimeManager.DayPhase.DAY:
-			clock_label.add_theme_color_override("font_color", Color("#E2DDD3"))
+			clock_label.add_theme_color_override("font_color", COLOR_CLOCK_DAY)
 		TimeManager.DayPhase.SUNSET:
-			clock_label.add_theme_color_override("font_color", Color("#E89B4A"))
+			clock_label.add_theme_color_override("font_color", COLOR_CLOCK_SUNSET)
 		TimeManager.DayPhase.NIGHT:
-			clock_label.add_theme_color_override("font_color", Color("#E06666"))
+			clock_label.add_theme_color_override("font_color", COLOR_CLOCK_NIGHT)
 
 
 func _on_weather_changed(_w: String) -> void:
@@ -290,19 +382,21 @@ func _update_bag_summary() -> void:
 			total_items += int(slot.get("quantity", 0))
 	var cur_w := InventoryManager.get_current_weight()
 	var max_w := InventoryManager.get_max_weight()
-	var suffix := " [HEAVY]" if InventoryManager.is_overencumbered() else ""
+	var heavy := cur_w > max_w
+	var suffix := " [HEAVY]" if heavy else ""
 	bag_label.text = "Pack [I]: %d items (%.1f/%.0f kg)%s" % [total_items, cur_w, max_w, suffix]
-	bag_label.add_theme_color_override("font_color", Color("#E06666") if InventoryManager.is_overencumbered() else Color("#C98842"))
+	bag_label.add_theme_color_override("font_color", COLOR_WARN if heavy else COLOR_LOOT)
 
 
 func _on_notification_requested(message: String, severity: String) -> void:
 	toast_label.text = message
 	match severity:
 		"warning":
-			toast_label.add_theme_color_override("font_color", Color("#E06666"))
+			toast_label.add_theme_color_override("font_color", COLOR_WARN)
 		"loot":
-			toast_label.add_theme_color_override("font_color", Color("#C98842"))
+			toast_label.add_theme_color_override("font_color", COLOR_LOOT)
 		_:
-			toast_label.add_theme_color_override("font_color", Color("#E2DDD3"))
+			toast_label.add_theme_color_override("font_color", COLOR_INFO)
 	toast_panel.visible = true
 	_toast_timer = 4.0
+	_sync_process_needed()

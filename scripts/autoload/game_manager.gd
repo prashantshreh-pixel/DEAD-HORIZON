@@ -44,6 +44,7 @@ var completed_ending_id: String = ""
 var region_registry: Dictionary = {}
 ## { quest_id: QuestData }
 var quest_registry: Dictionary = {}
+var _ordered_regions_cache: Array[RegionData] = []
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _ready() -> void:
 func _load_registries() -> void:
 	region_registry.clear()
 	quest_registry.clear()
+	_ordered_regions_cache.clear()
 	for res in _load_resources_in_dir(REGIONS_DIR):
 		if res is RegionData and not res.region_id.is_empty():
 			region_registry[res.region_id] = res
@@ -91,11 +93,18 @@ func get_current_region_name() -> String:
 
 
 func get_ordered_regions() -> Array[RegionData]:
-	var list: Array[RegionData] = []
-	for r in region_registry.values():
-		list.append(r as RegionData)
-	list.sort_custom(func(a: RegionData, b: RegionData) -> bool: return a.region_number < b.region_number)
-	return list
+	if _ordered_regions_cache.is_empty() and not region_registry.is_empty():
+		for r in region_registry.values():
+			_ordered_regions_cache.append(r as RegionData)
+		_ordered_regions_cache.sort_custom(func(a: RegionData, b: RegionData) -> bool: return a.region_number < b.region_number)
+	return _ordered_regions_cache
+
+
+func _exit_tree() -> void:
+	active_player = null
+	_ordered_regions_cache.clear()
+	region_registry.clear()
+	quest_registry.clear()
 
 
 func set_state(new_state: GameState) -> void:

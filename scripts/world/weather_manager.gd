@@ -4,6 +4,10 @@ extends Node
 ## Ambient CanvasModulate lighting is coordinated cleanly by LightingController.
 
 const WEATHER_STATES: Array[String] = ["Clear", "Fog", "Rain", "Storm"]
+const COLOR_FOG := Color(0.66, 0.72, 0.75, 0.24)
+const COLOR_STORM := Color(0.12, 0.16, 0.22, 0.22)
+const COLOR_RAIN := Color(0.22, 0.28, 0.34, 0.12)
+const COLOR_CLEAR := Color(0.0, 0.0, 0.0, 0.0)
 
 @export var auto_weather_change_interval_sec: float = 180.0
 
@@ -55,13 +59,13 @@ func _apply_weather_state(weather_name: String, announce: bool) -> void:
 	if _fog_rect != null:
 		match weather_name:
 			"Fog":
-				_fog_rect.color = Color(0.66, 0.72, 0.75, 0.24)
+				_fog_rect.color = COLOR_FOG
 			"Storm":
-				_fog_rect.color = Color(0.12, 0.16, 0.22, 0.22)
+				_fog_rect.color = COLOR_STORM
 			"Rain":
-				_fog_rect.color = Color(0.22, 0.28, 0.34, 0.12)
+				_fog_rect.color = COLOR_RAIN
 			_:
-				_fog_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+				_fog_rect.color = COLOR_CLEAR
 
 	if _rain_particles != null:
 		var is_wet := (weather_name == "Rain" or weather_name == "Storm")

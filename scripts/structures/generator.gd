@@ -12,6 +12,7 @@ var fuel_seconds: float = 240.0
 var is_running: bool = true
 var _noise_timer: float = 2.0
 var _hum_time: float = 0.0
+var _last_prompt_mins: int = -2
 
 @onready var flood_light: PointLight2D = $PointLight2D
 @onready var interact_zone: Interactable = $InteractZone
@@ -28,20 +29,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not GameManager.is_gameplay_active():
 		return
-	if is_running:
-		fuel_seconds = maxf(0.0, fuel_seconds - delta)
-		_hum_time += delta * 18.0
-		if sprite != null:
-			sprite.position.x = sin(_hum_time) * 0.5
-		_noise_timer -= delta
-		if _noise_timer <= 0.0:
-			_noise_timer = NOISE_INTERVAL
-			GameManager.emit_noise(global_position, NOISE_RADIUS, "generator")
-		if fuel_seconds <= 0.0:
-			is_running = false
-			_sync_visuals()
-			GameManager.notify("Power Generator ran out of fuel.", "warning")
-	_update_prompt()
+	if not is_running:
+		set_process(false)
+		return
+	fuel_seconds = maxf(0.0, fuel_seconds - delta)
+	_hum_time += delta * 18.0
+	if sprite != null:
+		sprite.position.x = sin(_hum_time) * 0.5
+	_noise_timer -= delta
+	if _noise_timer <= 0.0:
+		_noise_timer = NOISE_INTERVAL
+		GameManager.emit_noise(global_position, NOISE_RADIUS, "generator")
+	if fuel_seconds <= 0.0:
+		is_running = false
+		_sync_visuals()
+		GameManager.notify("Power Generator ran out of fuel.", "warning")
+	else:
+		_update_prompt()
 
 
 func _on_interacted(_actor: Node) -> void:
@@ -66,14 +70,19 @@ func _sync_visuals() -> void:
 		flood_light.enabled = is_running
 	if sprite != null and not is_running:
 		sprite.position.x = 0.0
+	set_process(is_running)
+	_last_prompt_mins = -2
 	_update_prompt()
 
 
 func _update_prompt() -> void:
 	if interact_zone == null:
 		return
+	var mins := int(ceilf(fuel_seconds / 60.0)) if is_running else -1
+	if mins == _last_prompt_mins:
+		return
+	_last_prompt_mins = mins
 	if is_running:
-		var mins := int(ceilf(fuel_seconds / 60.0))
 		interact_zone.prompt_action = "Generator ON (%dm | Refuel/Toggle)" % mins
 	else:
 		interact_zone.prompt_action = "Start / Refuel Generator (Fuel Can)"

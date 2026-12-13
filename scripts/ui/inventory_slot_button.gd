@@ -15,7 +15,13 @@ var _qty_label: Label
 var _hotkey_label: Label
 var _durability_bar: ColorRect
 var _durability_bg: ColorRect
+const COLOR_DUR_HIGH := Color("#5A9B50")
+const COLOR_DUR_MID := Color("#C98842")
+const COLOR_DUR_LOW := Color("#B83B3B")
+const COLOR_DIMMED := Color(0.55, 0.55, 0.55, 0.75)
+
 var _has_item: bool = false
+var _is_selected_visual: int = -1
 
 var _style_normal: StyleBoxFlat
 var _style_selected: StyleBoxFlat
@@ -76,15 +82,15 @@ func set_slot_data(slot_dict: Dictionary, hotkey_text: String = "", selected: bo
 		_durability_bg.visible = true
 		_durability_bar.size.x = maxf(2.0, 44.0 * ratio)
 		if ratio > 0.5:
-			_durability_bar.color = Color("#5A9B50")
+			_durability_bar.color = COLOR_DUR_HIGH
 		elif ratio > 0.25:
-			_durability_bar.color = Color("#C98842")
+			_durability_bar.color = COLOR_DUR_MID
 		else:
-			_durability_bar.color = Color("#B83B3B")
+			_durability_bar.color = COLOR_DUR_LOW
 	else:
 		_durability_bg.visible = false
 
-	modulate = Color(0.55, 0.55, 0.55, 0.75) if dimmed else Color.WHITE
+	modulate = COLOR_DIMMED if dimmed else Color.WHITE
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -147,6 +153,10 @@ func _build_styles() -> void:
 
 
 func _apply_selected(selected: bool) -> void:
+	var flag := 1 if selected else 0
+	if _is_selected_visual == flag:
+		return
+	_is_selected_visual = flag
 	add_theme_stylebox_override("normal", _style_selected if selected else _style_normal)
 
 

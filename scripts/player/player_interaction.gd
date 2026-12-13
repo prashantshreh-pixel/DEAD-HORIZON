@@ -18,6 +18,7 @@ func _ready() -> void:
 	monitorable = false
 	area_entered.connect(_on_area_entered)
 	area_exited.connect(_on_area_exited)
+	set_process(false)
 
 
 func _process(delta: float) -> void:
@@ -28,6 +29,8 @@ func _process(delta: float) -> void:
 
 	_refresh_nearest_target()
 	_process_hold_gather(delta)
+	if _candidates.is_empty() and not _is_holding_gather:
+		set_process(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -53,7 +56,7 @@ func _process_hold_gather(delta: float) -> void:
 	var actor := get_parent()
 	var is_moving := false
 	if actor is CharacterBody2D:
-		is_moving = (actor as CharacterBody2D).velocity.length() > 28.0
+		is_moving = (actor as CharacterBody2D).velocity.length_squared() > 784.0
 
 	if _current_target != null and _current_target.requires_hold_to_interact() and Input.is_action_pressed("interact") and not is_moving:
 		_is_holding_gather = true
@@ -78,6 +81,7 @@ func _cancel_active_gather() -> void:
 func _on_area_entered(area: Area2D) -> void:
 	if area is Interactable and not _candidates.has(area):
 		_candidates.append(area as Interactable)
+		set_process(true)
 		_refresh_nearest_target()
 
 
@@ -87,6 +91,14 @@ func _on_area_exited(area: Area2D) -> void:
 	if area is Interactable:
 		_candidates.erase(area as Interactable)
 		_refresh_nearest_target()
+		if _candidates.is_empty() and not _is_holding_gather:
+			set_process(false)
+
+
+func _exit_tree() -> void:
+	_candidates.clear()
+	_current_target = null
+	_is_holding_gather = false
 
 
 func _refresh_nearest_target() -> void:

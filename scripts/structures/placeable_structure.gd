@@ -57,6 +57,11 @@ func _play_hit_flash() -> void:
 	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.16)
 
 
+func _exit_tree() -> void:
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+
+
 func _destroy_structure() -> void:
 	GameManager.notify("A %s was destroyed!" % structure_id.replace("_", " ").capitalize(), "warning")
 	structure_destroyed.emit(entity_id)

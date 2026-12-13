@@ -67,12 +67,14 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var wants_sprint := Input.is_action_pressed("sprint") and input_vec.length() > 0.1
-	var can_sprint := (stats == null or stats.can_sprint()) and not InventoryManager.is_overencumbered()
+	var input_len_sq := input_vec.length_squared()
+	var overencumbered := InventoryManager.is_overencumbered()
+	var wants_sprint := Input.is_action_pressed("sprint") and input_len_sq > 0.01
+	var can_sprint := (stats == null or stats.can_sprint()) and not overencumbered
 	is_sprinting = wants_sprint and can_sprint
 
 	var target_speed := sprint_speed if is_sprinting else walk_speed
-	if InventoryManager.is_overencumbered():
+	if overencumbered:
 		target_speed *= 0.65
 	elif stats != null and stats.fatigue >= 80.0:
 		target_speed *= 0.85
@@ -80,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	if is_sprinting and stats != null:
 		stats.drain_stamina(sprint_stamina_per_sec * delta)
 
-	if input_vec.length() > 0.05:
+	if input_len_sq > 0.0025:
 		var iso_dir := Vector2(input_vec.x, input_vec.y * iso_y_scale).normalized()
 		var target_velocity := iso_dir * target_speed
 		velocity = velocity.move_toward(target_velocity, acceleration * delta)
@@ -124,7 +126,7 @@ func _update_camera_shake(delta: float) -> void:
 			roundf(randf_range(-_shake_intensity, _shake_intensity))
 		)
 		_shake_intensity = lerpf(_shake_intensity, 0.0, clampf(delta * 16.0, 0.0, 1.0))
-	else:
+	elif _shake_intensity > 0.0 or camera.offset != Vector2.ZERO:
 		_shake_intensity = 0.0
 		camera.offset = Vector2.ZERO
 
@@ -154,10 +156,18 @@ func _update_visuals(delta: float) -> void:
 
 
 func _update_sprint_noise(delta: float) -> void:
-	if is_sprinting and velocity.length() > walk_speed * 0.8:
+	var sprint_thresh := walk_speed * 0.8
+	if is_sprinting and velocity.length_squared() > sprint_thresh * sprint_thresh:
 		_sprint_noise_timer -= delta
 		if _sprint_noise_timer <= 0.0:
 			_sprint_noise_timer = sprint_noise_interval
 			GameManager.emit_noise(global_position, sprint_noise_radius, "player_sprint")
 	else:
 		_sprint_noise_timer = 0.0
+
+
+func _exit_tree() -> void:
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	if GameManager != null and GameManager.active_player == self:
+		GameManager.active_player = null

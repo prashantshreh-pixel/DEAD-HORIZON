@@ -24,8 +24,12 @@ var _shamble_time: float = 0.0
 var _base_sprite_offset: Vector2 = Vector2(0, -40)
 var _base_tint: Color = Color.WHITE
 var _knockback_vel: Vector2 = Vector2.ZERO
+const COLOR_ALERT_CHASE := Color("#B83B3B")
+const COLOR_ALERT_INVESTIGATE := Color("#C98842")
+
 var _lunge_tween: Tween = null
 var _flash_tween: Tween = null
+var _death_tween: Tween = null
 var _hit_particles: CPUParticles2D = null
 
 
@@ -94,6 +98,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, attacker: Nod
 func _die() -> void:
 	is_dead = true
 	velocity = Vector2.ZERO
+	set_physics_process(false)
 	if body_collision != null:
 		body_collision.set_deferred("disabled", true)
 	collision_layer = 0
@@ -111,13 +116,22 @@ func _die() -> void:
 
 	if sprite != null:
 		var fall_dir := -82.0 if sprite.flip_h else 82.0
-		var tw := create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(sprite, "rotation_degrees", fall_dir, 0.28).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(sprite, "modulate:a", 0.0, 0.85).set_delay(0.35)
-		tw.chain().tween_callback(queue_free)
+		_death_tween = create_tween()
+		_death_tween.set_parallel(true)
+		_death_tween.tween_property(sprite, "rotation_degrees", fall_dir, 0.28).set_trans(Tween.TRANS_QUAD)
+		_death_tween.tween_property(sprite, "modulate:a", 0.0, 0.85).set_delay(0.35)
+		_death_tween.chain().tween_callback(queue_free)
 	else:
 		queue_free()
+
+
+func _exit_tree() -> void:
+	if _lunge_tween != null and _lunge_tween.is_valid():
+		_lunge_tween.kill()
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	if _death_tween != null and _death_tween.is_valid():
+		_death_tween.kill()
 
 
 func _spawn_death_loot() -> void:
@@ -202,7 +216,7 @@ func _update_visuals(delta: float) -> void:
 		return
 	if absf(velocity.x) > 4.0:
 		sprite.flip_h = velocity.x < 0.0
-	if velocity.length() > 8.0:
+	if velocity.length_squared() > 64.0:
 		var chasing := ai.current_state == ZombieAI.State.CHASING
 		_shamble_time += delta * (10.5 if chasing else 5.5)
 		var bob := absf(sin(_shamble_time)) * (-2.6 if chasing else -1.5)
@@ -221,11 +235,11 @@ func _on_ai_state_changed(new_state: ZombieAI.State) -> void:
 			if not alert_label.visible or alert_label.text != "!":
 				AudioManager.play_named_sfx_at("zombie_alert", global_position, -5.0, 0.12)
 			alert_label.text = "!"
-			alert_label.add_theme_color_override("font_color", Color("#B83B3B"))
+			alert_label.add_theme_color_override("font_color", COLOR_ALERT_CHASE)
 			alert_label.visible = true
 		ZombieAI.State.SUSPICIOUS, ZombieAI.State.INVESTIGATING:
 			alert_label.text = "?"
-			alert_label.add_theme_color_override("font_color", Color("#C98842"))
+			alert_label.add_theme_color_override("font_color", COLOR_ALERT_INVESTIGATE)
 			alert_label.visible = true
 		_:
 			alert_label.visible = false

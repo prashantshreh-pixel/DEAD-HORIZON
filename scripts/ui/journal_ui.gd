@@ -18,6 +18,15 @@ func _ready() -> void:
 	GameManager.note_collected.connect(_on_note_collected)
 
 
+func _exit_tree() -> void:
+	if GameManager != null:
+		if GameManager.quest_state_changed.is_connected(refresh):
+			GameManager.quest_state_changed.disconnect(refresh)
+		if GameManager.note_collected.is_connected(_on_note_collected):
+			GameManager.note_collected.disconnect(_on_note_collected)
+	_quest_system = null
+
+
 func bind_quest_system(qs: QuestSystem) -> void:
 	_quest_system = qs
 	refresh()
@@ -44,7 +53,7 @@ func toggle_journal() -> void:
 
 
 func refresh() -> void:
-	if not is_inside_tree():
+	if not visible or not is_inside_tree():
 		return
 	_rebuild_quests()
 	_rebuild_notes()
