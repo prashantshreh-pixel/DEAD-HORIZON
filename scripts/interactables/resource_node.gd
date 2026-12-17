@@ -72,6 +72,9 @@ func advance_hold_interact(actor: Node, delta: float) -> void:
 				return
 			p_stats.drain_stamina(7.5 * delta)
 	var speed_mult := _get_tool_speed_multiplier()
+	if actor is PlayerController and (actor as PlayerController).stats != null:
+		var scav_lvl := (actor as PlayerController).stats.get_skill_level("scavenging")
+		speed_mult *= (1.0 + float(scav_lvl - 1) * 0.10)
 	_gather_progress += (delta * speed_mult) / maxf(gather_duration, 0.1)
 	if _gather_progress >= 1.0:
 		_gather_progress = 0.0
@@ -110,6 +113,8 @@ func _complete_gather_hit() -> void:
 	if not gained_parts.is_empty():
 		GameManager.notify("Gathered %s" % ", ".join(gained_parts), "loot")
 
+	if GameManager.active_player is PlayerController and (GameManager.active_player as PlayerController).stats != null:
+		(GameManager.active_player as PlayerController).stats.add_skill_xp("scavenging", 14.0)
 	resource_harvested.emit(entity_id, remaining_hits)
 
 	if remaining_hits <= 0:

@@ -24,6 +24,7 @@ extends CharacterBody2D
 
 var facing_direction: Vector2 = Vector2.DOWN
 var is_sprinting: bool = false
+var is_crouching: bool = false
 
 var _walk_bob_time: float = 0.0
 var _step_sfx_timer: float = 0.0
@@ -42,6 +43,23 @@ func _ready() -> void:
 		stats.damaged.connect(_on_damaged)
 		if not GameManager.cached_player_stats.is_empty():
 			stats.deserialize(GameManager.cached_player_stats)
+	GameManager.set_crouch_state(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not GameManager.is_gameplay_active() or (stats != null and stats.is_dead):
+		return
+	if event.is_action_pressed("crouch"):
+		toggle_crouch()
+		get_viewport().set_input_as_handled()
+
+
+func toggle_crouch() -> void:
+	is_crouching = not is_crouching
+	GameManager.set_crouch_state(is_crouching)
+	if sprite != null:
+		sprite.scale = Vector2(1.04, 0.86) if is_crouching else Vector2.ONE
+		sprite.modulate = Color(0.76, 0.82, 0.86, 0.92) if is_crouching else Color.WHITE
 
 
 func is_invulnerable() -> bool:
@@ -70,17 +88,22 @@ func _physics_process(delta: float) -> void:
 	var input_len_sq := input_vec.length_squared()
 	var overencumbered := InventoryManager.is_overencumbered()
 	var wants_sprint := Input.is_action_pressed("sprint") and input_len_sq > 0.01
-	var can_sprint := (stats == null or stats.can_sprint()) and not overencumbered
+	if wants_sprint and is_crouching:
+		toggle_crouch()
+	var can_sprint := (stats == null or stats.can_sprint()) and not overencumbered and not is_crouching
 	is_sprinting = wants_sprint and can_sprint
 
-	var target_speed := sprint_speed if is_sprinting else walk_speed
+	var target_speed := sprint_speed if is_sprinting else (walk_speed * 0.62 if is_crouching else walk_speed)
 	if overencumbered:
 		target_speed *= 0.65
 	elif stats != null and stats.fatigue >= 80.0:
 		target_speed *= 0.85
 
 	if is_sprinting and stats != null:
-		stats.drain_stamina(sprint_stamina_per_sec * delta)
+		var fit_lvl := stats.get_skill_level("fitness")
+		var stam_mult := maxf(0.6, 1.0 - float(fit_lvl - 1) * 0.08)
+		stats.drain_stamina(sprint_stamina_per_sec * stam_mult * delta)
+		stats.add_skill_xp("fitness", 6.5 * delta)
 
 	if input_len_sq > 0.0025:
 		var iso_dir := Vector2(input_vec.x, input_vec.y * iso_y_scale).normalized()
@@ -120,6 +143,9 @@ func _on_damaged(amount: float, _cause: String) -> void:
 func _update_camera_shake(delta: float) -> void:
 	if camera == null:
 		return
+	var target_zoom := Vector2(0.76, 0.76) if GameManager.watchtower_active else Vector2.ONE
+	if not camera.zoom.is_equal_approx(target_zoom):
+		camera.zoom = camera.zoom.lerp(target_zoom, clampf(delta * 4.5, 0.0, 1.0))
 	if _shake_intensity > 0.15:
 		camera.offset = Vector2(
 			roundf(randf_range(-_shake_intensity, _shake_intensity)),
@@ -146,7 +172,7 @@ func _update_visuals(delta: float) -> void:
 		sprite.offset = _base_sprite_offset + Vector2(0.0, roundf(bob_y))
 		sprite.rotation_degrees = sin(_walk_bob_time) * (3.2 if is_sprinting else 1.8)
 		_step_sfx_timer -= delta
-		if _step_sfx_timer <= 0.0:
+		if not is_crouching and _step_sfx_timer <= 0.0:
 			_step_sfx_timer = 0.28 if is_sprinting else 0.42
 			AudioManager.play_named_sfx("footstep", -10.0, 0.14)
 	else:
@@ -170,4 +196,6 @@ func _exit_tree() -> void:
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	if GameManager != null and GameManager.active_player == self:
+		GameManager.set_crouch_state(false)
+		GameManager.watchtower_active = false
 		GameManager.active_player = null

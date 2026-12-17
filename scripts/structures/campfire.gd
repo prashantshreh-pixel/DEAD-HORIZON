@@ -64,19 +64,22 @@ func _apply_nearby_warmth(delta: float) -> void:
 		var stats: PlayerStats = (player as PlayerController).stats
 		if stats != null and not stats.is_dead:
 			stats.modify_fatigue(-2.4 * delta)
+			stats.modify_temperature(11.0 * delta)
 
 
 func _on_interacted(_actor: Node) -> void:
-	if fuel_seconds >= MAX_FUEL_SECONDS - 5.0 and is_lit:
-		GameManager.notify("Campfire is already fully fueled.", "info")
+	if is_lit and fuel_seconds >= 90.0:
+		GameManager.crafting_open_requested.emit(["Campfire"])
 		return
 	if InventoryManager.remove_item("wood", 1):
 		fuel_seconds = minf(MAX_FUEL_SECONDS, fuel_seconds + WOOD_FUEL_GAIN)
 		is_lit = true
 		_sync_fire_visuals()
-		GameManager.notify("Stoked Campfire (+2 min fuel).", "loot")
+		GameManager.notify("Stoked Campfire (+2 min fuel). Interact again or press [C] to cook!", "loot")
+	elif is_lit:
+		GameManager.crafting_open_requested.emit(["Campfire"])
 	else:
-		GameManager.notify("Need 1 Wood to fuel or light the Campfire.", "warning")
+		GameManager.notify("Need 1 Wood to light the Campfire.", "warning")
 
 
 func _update_prompt() -> void:
@@ -85,7 +88,7 @@ func _update_prompt() -> void:
 		return
 	_last_prompt_mins = mins
 	if is_lit:
-		interact_zone.prompt_action = "Stoke (1 Wood | %dm left)" % mins
+		interact_zone.prompt_action = "Cook / Stoke (%dm left)" % mins
 		interact_zone.display_name = ""
 	else:
 		interact_zone.prompt_action = "Light Campfire (1 Wood)"

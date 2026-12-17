@@ -184,6 +184,52 @@ def build_sfx() -> None:
         s.append((crack + boom + tail) * env_decay(i, n, 1.3))
     save_wav("assets/audio/sfx/gunshot.wav", lowpass(s, 0.65))
 
+    # 16. Crossbow Twang (crisp plucked string)
+    n = int(SR * 0.24)
+    s = [0.55 * math.exp(-t * 14.0) * (math.sin(2 * math.pi * (240 + 95 * math.exp(-t * 18)) * t) + 0.32 * math.sin(2 * math.pi * 520 * t)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/crossbow_twang.wav", s)
+
+    # 17. Pump Shotgun Blast (massive low boom + wide scatter crack)
+    n = int(SR * 0.42)
+    s = [0.95 * math.exp(-t * 9.5) * (0.72 * rng.uniform(-1, 1) + 0.62 * math.sin(2 * math.pi * (115 * math.exp(-t * 11) + 42) * t)) * env_decay(i, n, 1.1) for i, t in ((i, i / SR) for i in range(n))]
+    save_wav("assets/audio/sfx/shotgun_blast.wav", lowpass(s, 0.58))
+
+    # 18. Spike Trap Snap
+    n = int(SR * 0.18)
+    s = [0.72 * math.exp(-t * 22.0) * (0.65 * rng.uniform(-1, 1) + 0.45 * math.sin(2 * math.pi * 680 * t)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/trap_snap.wav", s)
+
+    # 19. Campfire Cook Sizzle
+    n = int(SR * 0.45)
+    s = [0.32 * math.sin(math.pi * (t / 0.45)) * rng.uniform(-1, 1) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/cook_sizzle.wav", lowpass(s, 0.45))
+
+    # 20. Radio Static & Tuning Chirp
+    n = int(SR * 0.55)
+    s = [0.36 * math.sin(math.pi * (t / 0.55)) * (0.65 * rng.uniform(-1, 1) + 0.35 * math.sin(2 * math.pi * (880 + 340 * math.sin(t * 16)) * t)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/radio_static.wav", lowpass(s, 0.52))
+
+    # 21. Barter Trade Chime
+    n = int(SR * 0.28)
+    s = [0.46 * math.exp(-t * 10.0) * math.sin(2 * math.pi * (880 if t < 0.09 else 1174) * t) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/trade_coin.wav", s)
+
+    # 22. Blood Moon Horde Horn (ominous deep brass drone)
+    n = int(SR * 1.4)
+    s = [0.64 * math.sin(math.pi * (t / 1.4)) * (0.65 * math.sin(2 * math.pi * 92 * t) + 0.35 * math.sin(2 * math.pi * 138 * t) + 0.18 * math.sin(2 * math.pi * 184 * t)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/horde_horn.wav", lowpass(s, 0.30))
+
+    # 23. Crowbar / Lock Breach Clang
+    n = int(SR * 0.26)
+    s = [0.76 * math.exp(-t * 15.0) * (0.55 * math.sin(2 * math.pi * 420 * t) + 0.45 * rng.uniform(-1, 1)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/lock_breach.wav", s)
+
+    # 24. Noise Flare Ignition Hiss
+    n = int(SR * 0.50)
+    s = [0.44 * math.exp(-t * 3.5) * (0.75 * rng.uniform(-1, 1) + 0.25 * math.sin(2 * math.pi * 1400 * t)) for t in (i / SR for i in range(n))]
+    save_wav("assets/audio/sfx/flare_hiss.wav", lowpass(s, 0.60))
+
+
 
 
 def build_ambience() -> None:
@@ -226,11 +272,21 @@ def build_ambience() -> None:
         night_out[i] = night_out[i] * w + night_out[n - fade + i] * (1.0 - w)
     save_wav("assets/audio/ambience/night_ambience.wav", night_out)
 
+    # Seamless rain/storm ambience loop
+    raw3 = [rng.uniform(-1, 1) for _ in range(n)]
+    rain = lowpass(raw3, 0.28)
+    rain_out = [rain[i] * (0.28 + 0.06 * math.sin(2 * math.pi * (i / SR) / dur)) for i in range(n)]
+    for i in range(fade):
+        w = i / fade
+        rain_out[i] = rain_out[i] * w + rain_out[n - fade + i] * (1.0 - w)
+    save_wav("assets/audio/ambience/rain_loop.wav", rain_out)
+
+
 
 def main() -> None:
     build_sfx()
     build_ambience()
-    print("Generated 17 retro-atmospheric WAV audio files (14 SFX + 2 seamless ambience loops).")
+    print("Generated 27 retro-atmospheric WAV audio files (24 SFX + 3 seamless ambience loops).")
 
 
 if __name__ == "__main__":

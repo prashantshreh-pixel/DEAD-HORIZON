@@ -337,6 +337,31 @@ func use_slot(slot_idx: int) -> bool:
 		placement_requested.emit(data, slot_idx)
 		return true
 
+	if data.is_repair_kit:
+		if not repair_equipped_weapon(0.5):
+			return false
+		var qty_r := int(slot.get("quantity", 1))
+		if qty_r <= 1:
+			slots[slot_idx] = {}
+		else:
+			slot["quantity"] = qty_r - 1
+		item_removed.emit(data.item_id, 1)
+		_emit_all_changed()
+		AudioManager.play_named_sfx("craft_done", -4.0)
+		return true
+
+	if data.is_flare:
+		var qty_f := int(slot.get("quantity", 1))
+		if qty_f <= 1:
+			slots[slot_idx] = {}
+		else:
+			slot["quantity"] = qty_f - 1
+		item_removed.emit(data.item_id, 1)
+		_emit_all_changed()
+		var pos := GameManager.active_player.global_position if GameManager.active_player != null else Vector2.ZERO
+		GameManager.flare_deployed.emit(pos)
+		return true
+
 	if data.is_consumable:
 		var qty := int(slot.get("quantity", 1))
 		if qty <= 1:
@@ -419,6 +444,27 @@ func damage_equipped_weapon(amount: int = 1) -> bool:
 	equipment_changed.emit("MainHand")
 	_emit_all_changed()
 	return false
+
+
+func repair_equipped_weapon(ratio: float = 0.5) -> bool:
+	var eq: Dictionary = equipment.get("MainHand", {})
+	if eq.is_empty():
+		GameManager.notify("Equip a weapon in Main Hand to repair it.", "warning")
+		return false
+	var data := get_item_data(str(eq.get("item_id", "")))
+	if data == null or data.max_durability <= 0:
+		GameManager.notify("Equipped item does not require repair.", "info")
+		return false
+	var cur := int(eq.get("durability", data.max_durability))
+	if cur >= data.max_durability:
+		GameManager.notify("%s is already at full durability." % data.display_name, "info")
+		return false
+	var gain := maxi(5, int(roundf(float(data.max_durability) * ratio)))
+	eq["durability"] = mini(data.max_durability, cur + gain)
+	equipment_changed.emit("MainHand")
+	_emit_all_changed()
+	GameManager.notify("Repaired %s (%d/%d DUR)." % [data.display_name, int(eq["durability"]), data.max_durability], "loot")
+	return true
 
 
 

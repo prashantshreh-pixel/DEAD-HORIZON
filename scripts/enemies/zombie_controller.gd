@@ -31,6 +31,8 @@ var _lunge_tween: Tween = null
 var _flash_tween: Tween = null
 var _death_tween: Tween = null
 var _hit_particles: CPUParticles2D = null
+var _slow_mult: float = 1.0
+var _slow_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -58,7 +60,11 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	var desired_vel := ai.tick(delta)
+	if _slow_timer > 0.0:
+		_slow_timer -= delta
+		if _slow_timer <= 0.0:
+			_slow_mult = 1.0
+	var desired_vel := ai.tick(delta) * _slow_mult
 	if _knockback_vel.length_squared() > 9.0:
 		velocity = _knockback_vel
 		_knockback_vel = _knockback_vel.move_toward(Vector2.ZERO, 920.0 * delta)
@@ -151,6 +157,11 @@ func _spawn_death_loot() -> void:
 		get_tree().call_group("world_manager", "spawn_item_pickup", "scrap_metal", 1, -1, global_position)
 	elif roll < 0.90:
 		get_tree().call_group("world_manager", "spawn_item_pickup", "bandage", 1, -1, global_position)
+
+
+func apply_slow(mult: float, duration: float) -> void:
+	_slow_mult = clampf(mult, 0.25, 1.0)
+	_slow_timer = maxf(_slow_timer, duration)
 
 
 func set_debug_draw(enabled: bool) -> void:

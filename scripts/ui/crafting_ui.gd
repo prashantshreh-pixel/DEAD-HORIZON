@@ -4,7 +4,8 @@ extends CanvasLayer
 
 const TIER_FILTERS: Array[Dictionary] = [
 	{"id": "All", "label": "All Recipes"},
-	{"id": "None", "label": "Basic (Hand)"},
+	{"id": "None", "label": "Basic"},
+	{"id": "Campfire", "label": "Campfire"},
 	{"id": "Workbench", "label": "Workbench"},
 	{"id": "Workshop", "label": "Workshop"},
 ]

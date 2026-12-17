@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/lighting_controller.gd" id="2_lighting"]
@@ -15,6 +15,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="13_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="14_death"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ending_screen.tscn" id="15_ending"]
+[ext_resource type="Script" path="res://scripts/world/atmosphere_controller.gd" id="16_atmo"]
+[ext_resource type="Script" path="res://scripts/world/noise_ripple_layer.gd" id="17_ripples"]
+[ext_resource type="Script" path="res://scripts/systems/horde_manager.gd" id="18_horde"]
+[ext_resource type="PackedScene" path="res://scenes/ui/trade_ui.tscn" id="19_trade"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -52,4 +56,15 @@ script = ExtResource("5_craft_sys")
 
 [node name="DeathScreen" parent="." instance=ExtResource("14_death")]
 
+[node name="NoiseRippleLayer" type="Node2D" parent="."]
+script = ExtResource("17_ripples")
+
+[node name="AtmosphereController" type="Node" parent="."]
+script = ExtResource("16_atmo")
+
+[node name="HordeManager" type="Node" parent="."]
+script = ExtResource("18_horde")
+
 [node name="EndingScreen" parent="." instance=ExtResource("15_ending")]
+
+[node name="TradeUI" parent="." instance=ExtResource("19_trade")]

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/crossbow.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "crossbow"
+display_name = "Hunting Crossbow"
+description = "Whisper-quiet ranged weapon ideal for stealth ambushes and hunting deer. Recovers bolts on hit."
+max_stack = 1
+weight = 2.4
+category = "Weapon"
+equip_slot = "MainHand"
+melee_damage = 14.0
+attack_range = 46.0
+attack_stamina_cost = 7.0
+max_durability = 55
+is_ranged = true
+ammo_item_id = "crossbow_bolt"
+ranged_damage = 52.0
+ranged_range = 400.0
+gunshot_noise_radius = 72.0
+bolt_recovery_chance = 0.65
+ranged_sfx = "crossbow_twang"

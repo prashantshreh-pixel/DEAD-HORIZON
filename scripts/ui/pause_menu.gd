@@ -25,7 +25,10 @@ func _ready() -> void:
 	btn_save.pressed.connect(_on_save)
 	btn_load.pressed.connect(_on_load)
 	btn_menu.pressed.connect(_on_main_menu)
-	btn_quit.pressed.connect(func(): get_tree().quit())
+	btn_quit.pressed.connect(func():
+		AudioManager.shutdown_audio()
+		get_tree().quit()
+	)
 
 	slider_master.value_changed.connect(_on_vol_changed)
 	slider_sfx.value_changed.connect(_on_vol_changed)

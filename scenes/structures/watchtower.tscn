@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/structures/watchtower.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/watchtower.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/effects/soft_radial_light.png" id="3_light"]
+
+[sub_resource type="RectangleShape2D" id="Rect_body"]
+size = Vector2(40, 22)
+
+[sub_resource type="CircleShape2D" id="Circle_lookout"]
+radius = 84.0
+
+[node name="Watchtower" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_tex")
+offset = Vector2(0, -56)
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_body")
+
+[node name="LookoutZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="LookoutShape" type="CollisionShape2D" parent="LookoutZone"]
+shape = SubResource("Circle_lookout")
+
+[node name="BeaconLight" type="PointLight2D" parent="."]
+position = Vector2(0, -80)
+color = Color(0.95, 0.72, 0.36, 1)
+energy = 0.85
+texture = ExtResource("3_light")
+texture_scale = 1.6

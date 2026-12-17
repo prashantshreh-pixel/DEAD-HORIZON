@@ -95,6 +95,8 @@ func get_nearby_crafting_stations(world_pos: Vector2, radius: float = 125.0) -> 
 	for node in get_tree().get_nodes_in_group("crafting_stations"):
 		if node is PlaceableStructure:
 			var ps := node as PlaceableStructure
+			if ps is CampfireStructure and not (ps as CampfireStructure).is_lit:
+				continue
 			if not ps.crafting_station_tag.is_empty() and ps.global_position.distance_squared_to(world_pos) <= radius_sq:
 				if not found.has(ps.crafting_station_tag):
 					found.append(ps.crafting_station_tag)

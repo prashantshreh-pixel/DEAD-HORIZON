@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/whispering_woods_manager.gd" id="1_woods"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://resources/loot_tables/whispering_woods_camp.tres" id="10_camp_loot"]
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="11_runner"]
 [ext_resource type="Resource" path="res://resources/enemies/crawler.tres" id="12_crawler"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/wildlife_deer.tscn" id="13_deer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -191,3 +192,9 @@ position = Vector2(-410, 0)
 [editable path="NavigationRegion2D/YSortEntities/Resources/HunterNote"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToGreenfield"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToAshford"]
+
+[node name="ForestDeer01" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("13_deer")]
+position = Vector2(-115, -125)
+
+[node name="ForestDeer02" parent="NavigationRegion2D/YSortEntities/Enemies" instance=ExtResource("13_deer")]
+position = Vector2(185, 118)

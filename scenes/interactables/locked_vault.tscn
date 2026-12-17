@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/props/locked_vault.png" id="1_tex"]
+[ext_resource type="Script" path="res://scripts/interactables/locked_vault.gd" id="2_script"]
+[ext_resource type="Resource" path="res://resources/loot_tables/blackridge_armory.tres" id="3_loot"]
+
+[sub_resource type="RectangleShape2D" id="Rect_vault"]
+size = Vector2(36, 20)
+
+[sub_resource type="CircleShape2D" id="Circle_vault"]
+radius = 48.0
+
+[node name="LockedVault" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1_tex")
+offset = Vector2(0, -18)
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_vault")
+
+[node name="InteractZone" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("2_script")
+loot_table = ExtResource("3_loot")
+container_label = "Security Vault"
+prompt_offset = Vector2(0, -44)
+
+[node name="InteractShape" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("Circle_vault")

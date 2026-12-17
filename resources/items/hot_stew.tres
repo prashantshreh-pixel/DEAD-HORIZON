@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/hot_stew.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "hot_stew"
+display_name = "Campfire Stew"
+description = "Hot wild-berry and broth stew cooked over a campfire. Warms you through freezing nights."
+max_stack = 8
+weight = 0.7
+category = "Food"
+is_consumable = true
+hunger_restore = 42.0
+thirst_restore = 24.0
+health_restore = 14.0
+warmth_restore = 38.0

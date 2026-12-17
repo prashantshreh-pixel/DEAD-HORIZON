@@ -100,7 +100,22 @@ func get_effective_sight_range() -> float:
 		base_range *= 1.45
 	if GameManager.current_weather == "Fog":
 		base_range *= 0.72
+	if GameManager.is_player_crouching:
+		base_range *= 0.55
 	return base_range
+
+
+func force_chase_position(pos: Vector2) -> void:
+	target_position = pos
+	if GameManager.active_player != null:
+		tracked_player = GameManager.active_player
+		_lost_sight_timer = 0.0
+		_set_nav_target(pos)
+		_set_state(State.CHASING)
+	else:
+		_investigate_timer = 6.0
+		_set_nav_target(pos)
+		_set_state(State.INVESTIGATING)
 
 
 func tick(delta: float) -> Vector2:

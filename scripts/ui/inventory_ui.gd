@@ -35,6 +35,7 @@ var _equip_buttons: Dictionary = {}
 var _filter_buttons: Dictionary = {}
 var _active_filter: String = "All"
 var _selected_slot_idx: int = -1
+var _skills_label: Label = null
 
 
 func _ready() -> void:
@@ -90,6 +91,7 @@ func refresh() -> void:
 	_refresh_equipment()
 	_refresh_slots()
 	_refresh_inspector()
+	_refresh_skills()
 
 
 func _on_equipment_changed(_slot_name: String) -> void:
@@ -138,6 +140,13 @@ func _build_equipment_rows() -> void:
 		row.add_child(lbl)
 		equipment_list.add_child(row)
 		_equip_buttons[eq_name] = {"button": slot_btn, "label": lbl}
+	var sep := HSeparator.new()
+	equipment_list.add_child(sep)
+	_skills_label = Label.new()
+	_skills_label.add_theme_font_size_override("font_size", 11)
+	_skills_label.add_theme_color_override("font_color", Color("#C98842"))
+	_skills_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	equipment_list.add_child(_skills_label)
 
 
 func _build_inventory_grid() -> void:
@@ -176,6 +185,25 @@ func _refresh_weight() -> void:
 	else:
 		weight_label.text = "Weight: %.1f / %.0f kg" % [cur, max_w]
 		weight_label.add_theme_color_override("font_color", Color("#E2DDD3"))
+
+
+func _refresh_skills() -> void:
+	if _skills_label == null:
+		return
+	var p := GameManager.active_player
+	if p is PlayerController and (p as PlayerController).stats != null:
+		var st: PlayerStats = (p as PlayerController).stats
+		_skills_label.text = "SKILLS (%s)
+Scavenging Lv.%d (%d%%)
+Combat Lv.%d (%d%%)
+Carpentry Lv.%d (%d%%)
+Fitness Lv.%d (%d%%)" % [
+			GameManager.difficulty_mode,
+			st.get_skill_level("scavenging"), int(st.get_skill_xp_ratio("scavenging") * 100.0),
+			st.get_skill_level("combat"), int(st.get_skill_xp_ratio("combat") * 100.0),
+			st.get_skill_level("carpentry"), int(st.get_skill_xp_ratio("carpentry") * 100.0),
+			st.get_skill_level("fitness"), int(st.get_skill_xp_ratio("fitness") * 100.0),
+		]
 
 
 func _refresh_equipment() -> void:

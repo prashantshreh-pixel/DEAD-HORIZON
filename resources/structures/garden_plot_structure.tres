@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1_struct"]
+[ext_resource type="Texture2D" path="res://assets/environment/props/garden_plot_grown.png" id="2_preview"]
+
+[resource]
+script = ExtResource("1_struct")
+structure_id = "garden_plot"
+display_name = "Garden Plot"
+description = "Passively grows fresh Wild Berries (2.5x faster during Rain/Storm)."
+scene_path = "res://scenes/structures/garden_plot.tscn"
+preview_texture = ExtResource("2_preview")
+max_health = 70.0
+blocks_navigation = true
+provides_storage_slots = 0
+provides_light = false
+crafting_station_tag = ""

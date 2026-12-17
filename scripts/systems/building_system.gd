@@ -186,6 +186,14 @@ func _try_confirm_placement() -> void:
 	var inst := packed.instantiate() as Node2D
 	inst.position = container.to_local(_target_world_pos)
 	container.add_child(inst)
+	if inst is PlaceableStructure and GameManager.active_player is PlayerController:
+		var p_stats: PlayerStats = (GameManager.active_player as PlayerController).stats
+		if p_stats != null:
+			var carp_lvl := p_stats.get_skill_level("carpentry")
+			var ps := inst as PlaceableStructure
+			ps.max_health = roundf(ps.max_health * (1.0 + float(carp_lvl - 1) * 0.15))
+			ps.current_health = ps.max_health
+			p_stats.add_skill_xp("carpentry", 24.0)
 
 	# Pop-in tactile scale tween
 	inst.scale = Vector2(0.75, 0.75)

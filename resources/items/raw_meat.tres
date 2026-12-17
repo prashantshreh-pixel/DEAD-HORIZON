@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/raw_meat.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "raw_meat"
+display_name = "Raw Venison"
+description = "Fresh game meat from Whispering Woods. Cook at a lit Campfire for a hearty warming meal."
+max_stack = 10
+weight = 0.7
+category = "Food"
+is_consumable = true
+hunger_restore = 16.0
+health_restore = 0.0

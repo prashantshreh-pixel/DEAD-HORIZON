@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/herbal_tea.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "herbal_tea"
+display_name = "Wild Herbal Tea"
+description = "Steaming forest infusion that eases fatigue, hydrates, and fends off cold nights."
+max_stack = 10
+weight = 0.4
+category = "Water"
+is_consumable = true
+thirst_restore = 42.0
+fatigue_reduce = 22.0
+stamina_restore = 35.0
+warmth_restore = 34.0

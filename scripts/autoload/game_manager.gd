@@ -26,6 +26,10 @@ signal region_changed(region_id: String, display_name: String)
 signal note_collected(note_id: String, title: String, body: String)
 signal quest_state_changed()
 signal finale_requested()
+signal crouch_toggled(is_crouching: bool)
+signal trade_open_requested(npc: Node)
+signal horde_state_changed(active: bool, wave_num: int)
+signal flare_deployed(world_pos: Vector2)
 
 var current_state: GameState = GameState.MAIN_MENU
 var current_region_id: String = "01_greenfield_village"
@@ -39,6 +43,12 @@ var is_player_flashlight_on: bool = false
 var cached_player_stats: Dictionary = {}
 var should_load_save_on_start: bool = false
 var completed_ending_id: String = ""
+var difficulty_mode: String = "Survivor"  # "Scavenger" | "Survivor" | "Hardcore"
+var is_player_crouching: bool = false
+var is_player_indoors: bool = false
+var watchtower_active: bool = false
+var horde_active: bool = false
+var nights_survived: int = 0
 
 ## { region_id: RegionData }
 var region_registry: Dictionary = {}
@@ -139,6 +149,31 @@ func set_flashlight_state(is_on: bool) -> void:
 	flashlight_toggled.emit(is_player_flashlight_on)
 
 
+func set_crouch_state(crouching: bool) -> void:
+	if is_player_crouching == crouching:
+		return
+	is_player_crouching = crouching
+	crouch_toggled.emit(is_player_crouching)
+
+
+func get_difficulty_damage_mult() -> float:
+	match difficulty_mode:
+		"Scavenger":
+			return 0.65
+		"Hardcore":
+			return 1.35
+	return 1.0
+
+
+func get_difficulty_drain_mult() -> float:
+	match difficulty_mode:
+		"Scavenger":
+			return 0.65
+		"Hardcore":
+			return 1.30
+	return 1.0
+
+
 func set_weather(weather_name: String) -> void:
 	if current_weather == weather_name:
 		return
@@ -195,6 +230,11 @@ func reset_run() -> void:
 	collected_notes.clear()
 	cached_player_stats.clear()
 	is_player_flashlight_on = false
+	is_player_crouching = false
+	is_player_indoors = false
+	watchtower_active = false
+	horde_active = false
+	nights_survived = 0
 	completed_ending_id = ""
 	InventoryManager.reset_inventory()
 	TimeManager.reset_clock()
@@ -210,6 +250,8 @@ func serialize() -> Dictionary:
 		"collected_notes": collected_notes.duplicate(true),
 		"is_player_flashlight_on": is_player_flashlight_on,
 		"completed_ending_id": completed_ending_id,
+		"difficulty_mode": difficulty_mode,
+		"nights_survived": nights_survived,
 	}
 
 
@@ -218,6 +260,12 @@ func deserialize(data: Dictionary) -> void:
 	current_weather = str(data.get("current_weather", "Clear"))
 	is_player_flashlight_on = bool(data.get("is_player_flashlight_on", false))
 	completed_ending_id = str(data.get("completed_ending_id", ""))
+	difficulty_mode = str(data.get("difficulty_mode", "Survivor"))
+	nights_survived = int(data.get("nights_survived", 0))
+	is_player_crouching = false
+	is_player_indoors = false
+	watchtower_active = false
+	horde_active = false
 	discovered_locations.clear()
 	var raw_locs = data.get("discovered_locations", [])
 	if raw_locs is Array:

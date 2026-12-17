@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/shotgun.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "shotgun"
+display_name = "Pump Shotgun"
+description = "Devastating 5-pellet close-quarters scattergun. Tears through Brutes and hordes, but wakes the entire block."
+max_stack = 1
+weight = 3.4
+category = "Weapon"
+equip_slot = "MainHand"
+melee_damage = 16.0
+attack_range = 46.0
+attack_stamina_cost = 9.0
+max_durability = 50
+is_ranged = true
+ammo_item_id = "shotgun_shell"
+ranged_damage = 22.0
+ranged_range = 250.0
+gunshot_noise_radius = 620.0
+pellet_count = 5
+spread_degrees = 24.0
+ranged_sfx = "shotgun_blast"

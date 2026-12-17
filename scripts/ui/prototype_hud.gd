@@ -34,6 +34,11 @@ extends CanvasLayer
 @onready var infection_row: HBoxContainer = %InfectionRow
 @onready var infection_bar: ProgressBar = %InfectionBar
 @onready var infection_val: Label = %InfectionVal
+@onready var temp_row: HBoxContainer = %TempRow
+@onready var temp_bar: ProgressBar = %TempBar
+@onready var temp_val: Label = %TempVal
+@onready var stealth_badge: Label = %StealthBadge
+@onready var horde_badge: Label = %HordeBadge
 
 const COLOR_CLOCK_MORNING := Color("#B8D0EC")
 const COLOR_CLOCK_DAY := Color("#E2DDD3")
@@ -57,6 +62,7 @@ var _last_thirst_int: int = -1
 var _last_stamina_int: int = -1
 var _last_fatigue_int: int = -1
 var _last_infection_int: int = -1
+var _last_temp_int: int = -1
 
 
 func _ready() -> void:
@@ -70,6 +76,8 @@ func _ready() -> void:
 	GameManager.region_changed.connect(_on_region_changed)
 	GameManager.weather_changed.connect(_on_weather_changed)
 	GameManager.flashlight_toggled.connect(_on_flashlight_toggled)
+	GameManager.crouch_toggled.connect(_on_crouch_toggled)
+	GameManager.horde_state_changed.connect(_on_horde_state_changed)
 	GameManager.quest_state_changed.connect(_refresh_objective)
 	InventoryManager.inventory_changed.connect(_refresh_inventory_hud)
 	InventoryManager.quickbar_changed.connect(_on_quickbar_changed)
@@ -94,6 +102,10 @@ func _exit_tree() -> void:
 			GameManager.weather_changed.disconnect(_on_weather_changed)
 		if GameManager.flashlight_toggled.is_connected(_on_flashlight_toggled):
 			GameManager.flashlight_toggled.disconnect(_on_flashlight_toggled)
+		if GameManager.crouch_toggled.is_connected(_on_crouch_toggled):
+			GameManager.crouch_toggled.disconnect(_on_crouch_toggled)
+		if GameManager.horde_state_changed.is_connected(_on_horde_state_changed):
+			GameManager.horde_state_changed.disconnect(_on_horde_state_changed)
 		if GameManager.quest_state_changed.is_connected(_refresh_objective):
 			GameManager.quest_state_changed.disconnect(_refresh_objective)
 	if InventoryManager != null:
@@ -146,6 +158,8 @@ func bind_player_stats(stats: PlayerStats) -> void:
 			_bound_stats.fatigue_changed.disconnect(_on_fatigue_changed)
 		if _bound_stats.infection_changed.is_connected(_on_infection_changed):
 			_bound_stats.infection_changed.disconnect(_on_infection_changed)
+		if _bound_stats.temperature_changed.is_connected(_on_temp_changed):
+			_bound_stats.temperature_changed.disconnect(_on_temp_changed)
 
 	_bound_stats = stats
 	if _bound_stats == null:
@@ -157,6 +171,7 @@ func bind_player_stats(stats: PlayerStats) -> void:
 	_bound_stats.stamina_changed.connect(_on_stamina_changed)
 	_bound_stats.fatigue_changed.connect(_on_fatigue_changed)
 	_bound_stats.infection_changed.connect(_on_infection_changed)
+	_bound_stats.temperature_changed.connect(_on_temp_changed)
 
 	_on_health_changed(_bound_stats.health, _bound_stats.max_health)
 	_on_hunger_changed(_bound_stats.hunger, _bound_stats.max_hunger)
@@ -164,6 +179,7 @@ func bind_player_stats(stats: PlayerStats) -> void:
 	_on_stamina_changed(_bound_stats.stamina, _bound_stats.max_stamina)
 	_on_fatigue_changed(_bound_stats.fatigue, PlayerStats.MAX_STAT)
 	_on_infection_changed(_bound_stats.infection, PlayerStats.MAX_STAT)
+	_on_temp_changed(_bound_stats.temperature, PlayerStats.MAX_STAT)
 
 
 func set_placement_banner(active: bool, structure_name: String) -> void:
@@ -266,6 +282,29 @@ func _on_infection_changed(v: float, mv: float) -> void:
 	if disp != _last_infection_int:
 		_last_infection_int = disp
 		infection_val.text = "%d%%" % disp
+
+
+func _on_temp_changed(v: float, mv: float) -> void:
+	if temp_row == null:
+		return
+	temp_row.visible = v < 52.0
+	temp_bar.max_value = mv
+	temp_bar.value = v
+	var disp := int(roundf(v))
+	if disp != _last_temp_int:
+		_last_temp_int = disp
+		temp_val.text = "%d%%" % disp
+
+
+func _on_crouch_toggled(is_crouching: bool) -> void:
+	if stealth_badge != null:
+		stealth_badge.visible = is_crouching
+
+
+func _on_horde_state_changed(active: bool, wave_num: int) -> void:
+	if horde_badge != null:
+		horde_badge.visible = active
+		horde_badge.text = "!! BLOOD MOON HORDE (WAVE %d) !!" % wave_num
 
 
 func _on_region_changed(_rid: String, _dname: String) -> void:

@@ -15,8 +15,11 @@ extends Node
 @onready var journal_ui: CanvasLayer = $JournalUI
 @onready var world_map_ui: CanvasLayer = $WorldMapUI
 @onready var pause_menu: CanvasLayer = $PauseMenu
+@onready var atmosphere_controller: AtmosphereController = $AtmosphereController
+@onready var horde_manager: HordeManager = $HordeManager
 @onready var death_screen: CanvasLayer = $DeathScreen
 @onready var ending_screen: CanvasLayer = $EndingScreen
+@onready var trade_ui: CanvasLayer = $TradeUI
 
 var _active_world: WorldManager = null
 var _region_snapshots: Dictionary = {}
@@ -36,6 +39,8 @@ func _ready() -> void:
 	GameManager.region_travel_requested.connect(_on_region_travel_requested)
 	GameManager.crafting_open_requested.connect(_on_crafting_open_requested)
 	GameManager.finale_requested.connect(_on_finale_requested)
+	GameManager.trade_open_requested.connect(_on_trade_open_requested)
+	GameManager.flare_deployed.connect(_on_flare_deployed)
 	ending_screen.connect("main_menu_requested", _on_return_to_main_menu)
 	InventoryManager.placement_requested.connect(_on_placement_requested)
 	building_system.placement_state_changed.connect(_on_placement_state_changed)
@@ -171,6 +176,10 @@ func _bind_world_signals(world: WorldManager) -> void:
 	hud.call("bind_player_interaction", world.get_player_interaction())
 	var stats := world.get_player_stats()
 	hud.call("bind_player_stats", stats)
+	if atmosphere_controller != null:
+		atmosphere_controller.bind_player_stats(stats)
+	if horde_manager != null:
+		horde_manager.bind_world(world)
 	if stats != null and not stats.player_died.is_connected(_on_player_died):
 		stats.player_died.connect(_on_player_died)
 
@@ -185,6 +194,21 @@ func _on_finale_requested() -> void:
 	building_system.cancel_placement()
 	_close_all_modals()
 	ending_screen.call("open_finale")
+
+
+func _on_trade_open_requested(npc: Node) -> void:
+	if npc is NPCSurvivor:
+		building_system.cancel_placement()
+		_close_all_modals()
+		trade_ui.call("open_trade", npc)
+
+
+func _on_flare_deployed(world_pos: Vector2) -> void:
+	if _active_world == null or not is_instance_valid(_active_world):
+		return
+	var flare := FlareDecoy.new()
+	flare.global_position = world_pos
+	_active_world.add_child(flare)
 
 
 func _on_player_died(cause: String) -> void:
@@ -270,6 +294,9 @@ func _close_all_modals() -> bool:
 	if ending_screen.visible:
 		ending_screen.call("close_finale")
 		closed_any = true
+	if trade_ui.visible:
+		trade_ui.call("close_trade")
+		closed_any = true
 	return closed_any
 
 
@@ -350,6 +377,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			TimeManager.advance_hours(3.0)
 			GameManager.notify("Skipped +3 hours -> %s" % TimeManager.get_day_time_label(), "info")
 			get_viewport().set_input_as_handled()
+		elif key_ev.keycode == KEY_F7 and horde_manager != null and GameManager.is_gameplay_active():
+			horde_manager.trigger_horde()
+			get_viewport().set_input_as_handled()
 
 
 func _exit_tree() -> void:
@@ -362,6 +392,10 @@ func _exit_tree() -> void:
 			GameManager.crafting_open_requested.disconnect(_on_crafting_open_requested)
 		if GameManager.finale_requested.is_connected(_on_finale_requested):
 			GameManager.finale_requested.disconnect(_on_finale_requested)
+		if GameManager.trade_open_requested.is_connected(_on_trade_open_requested):
+			GameManager.trade_open_requested.disconnect(_on_trade_open_requested)
+		if GameManager.flare_deployed.is_connected(_on_flare_deployed):
+			GameManager.flare_deployed.disconnect(_on_flare_deployed)
 	if InventoryManager != null and InventoryManager.placement_requested.is_connected(_on_placement_requested):
 		InventoryManager.placement_requested.disconnect(_on_placement_requested)
 	_region_snapshots.clear()

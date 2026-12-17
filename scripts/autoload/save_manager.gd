@@ -1,7 +1,7 @@
 extends Node
 ## Versioned, atomic JSON save/load persistence manager (Windows-safe swap).
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 const SAVE_DIR: String = "user://saves"
 const DEFAULT_SLOT: String = "slot_1"
 
@@ -131,6 +131,12 @@ func delete_save(slot_name: String = DEFAULT_SLOT) -> bool:
 
 func _migrate_save(data: Dictionary) -> Dictionary:
 	var version := int(data.get("save_version", 1))
-	if version < SAVE_VERSION:
+	if version < 2:
+		var game_d: Dictionary = data.get("game", {}) as Dictionary
+		if not game_d.has("difficulty_mode"):
+			game_d["difficulty_mode"] = "Survivor"
+		if not game_d.has("nights_survived"):
+			game_d["nights_survived"] = 0
+		data["game"] = game_d
 		data["save_version"] = SAVE_VERSION
 	return data

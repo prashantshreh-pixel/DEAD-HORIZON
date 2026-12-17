@@ -21,6 +21,7 @@ var category: String = "Material"
 @export var stamina_restore: float = 0.0
 @export var fatigue_reduce: float = 0.0
 @export var infection_reduce: float = 0.0
+@export var warmth_restore: float = 0.0
 
 @export_group("Equipment & Combat")
 @export_enum("None", "MainHand", "Secondary", "Head", "Body", "Backpack")
@@ -37,11 +38,17 @@ var equip_slot: String = "None"
 @export var ranged_damage: float = 0.0
 @export var ranged_range: float = 340.0
 @export var gunshot_noise_radius: float = 520.0
+@export var pellet_count: int = 1
+@export var spread_degrees: float = 0.0
+@export var bolt_recovery_chance: float = 0.0
+@export var ranged_sfx: String = "gunshot"
 @export var damage_reduction: float = 0.0
+@export var cold_insulation: float = 0.0
 
-
-@export_group("Building")
+@export_group("Utility & Building")
 @export var placeable_structure_id: String = ""
+@export var is_flare: bool = false
+@export var is_repair_kit: bool = false
 
 
 func is_stackable() -> bool:

@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/props/safehouse_radio.png" id="1_tex"]
+[ext_resource type="Script" path="res://scripts/interactables/safehouse_radio.gd" id="2_script"]
+
+[sub_resource type="CircleShape2D" id="Circle_radio"]
+radius = 40.0
+
+[node name="SafehouseRadio" type="Node2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1_tex")
+offset = Vector2(0, -14)
+
+[node name="InteractZone" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("2_script")
+entity_id = "greenfield_safehouse_radio"
+prompt_offset = Vector2(0, -34)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+shape = SubResource("Circle_radio")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/blackridge_manager.gd" id="1_mgr"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="10_brute"]
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="11_runner"]
 [ext_resource type="Resource" path="res://resources/enemies/walker.tres" id="12_walker"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/locked_vault.tscn" id="13_vault"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -146,3 +147,10 @@ position = Vector2(-420, 120)
 [editable path="NavigationRegion2D/YSortEntities/Resources/ArmoryCrate02"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/ArmoryCrate03"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToIronworks"]
+
+[node name="ArmoryVault" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("13_vault")]
+position = Vector2(145, -138)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/ArmoryVault" index="2"]
+entity_id = "blackridge_armory_vault"
+container_label = "Blackridge Armory Vault"

@@ -43,6 +43,7 @@ func get_door_interactable() -> Interactable:
 func _on_interior_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):
 		return
+	GameManager.is_player_indoors = true
 	_fade_roof(0.06)
 	GameManager.discover_location(location_id, location_display_name)
 
@@ -50,6 +51,7 @@ func _on_interior_body_entered(body: Node2D) -> void:
 func _on_interior_body_exited(body: Node2D) -> void:
 	if not body.is_in_group("player"):
 		return
+	GameManager.is_player_indoors = false
 	_fade_roof(1.0)
 
 
@@ -63,5 +65,7 @@ func _fade_roof(target_alpha: float) -> void:
 
 
 func _exit_tree() -> void:
+	if GameManager != null:
+		GameManager.is_player_indoors = false
 	if _roof_tween != null and _roof_tween.is_valid():
 		_roof_tween.kill()

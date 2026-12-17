@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_manager.gd" id="1_world"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/story_note.tscn" id="12_note"]
 [ext_resource type="Texture2D" path="res://assets/environment/props/emergency_radio.png" id="13_radio_tex"]
 [ext_resource type="PackedScene" path="res://scenes/structures/sleeping_bag.tscn" id="14_bed"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/safehouse_radio.tscn" id="15_sf_radio"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/locked_vault.tscn" id="16_vault"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -205,3 +207,13 @@ position = Vector2(0, 56)
 [editable path="NavigationRegion2D/YSortEntities/Resources/FarmhouseNote"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/EmergencyRadio"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToWoods"]
+
+[node name="SafehouseRadio" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("15_sf_radio")]
+position = Vector2(-42, -112)
+
+[node name="VillageSecurityVault" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("16_vault")]
+position = Vector2(182, -118)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/VillageSecurityVault" index="2"]
+entity_id = "greenfield_security_vault"
+container_label = "Village Security Safe"

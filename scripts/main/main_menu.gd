@@ -3,7 +3,10 @@ extends Control
 ## live Audio Settings & Controls drawer, and Quit.
 
 @onready var btn_continue: Button = %BtnContinue
+const DIFFICULTIES: Array[String] = ["Scavenger", "Survivor", "Hardcore"]
+
 @onready var btn_new_game: Button = %BtnNewGame
+@onready var btn_difficulty: Button = %BtnDifficulty
 @onready var btn_settings: Button = %BtnSettings
 @onready var btn_quit: Button = %BtnQuit
 @onready var save_info_label: Label = %SaveInfoLabel
@@ -24,7 +27,10 @@ func _ready() -> void:
 
 	btn_continue.pressed.connect(_on_continue_pressed)
 	btn_new_game.pressed.connect(_on_new_game_pressed)
+	btn_difficulty.pressed.connect(_on_difficulty_pressed)
 	btn_settings.pressed.connect(_on_settings_pressed)
+	_sync_difficulty_button()
+	_spawn_menu_embers()
 	btn_quit.pressed.connect(_on_quit_pressed)
 
 	slider_master.value_changed.connect(_on_volume_changed)
@@ -65,6 +71,42 @@ func _on_continue_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/main/main.tscn")
 
 
+func _sync_difficulty_button() -> void:
+	match GameManager.difficulty_mode:
+		"Scavenger":
+			btn_difficulty.text = "Difficulty: Scavenger (Relaxed -35% Dmg)"
+		"Hardcore":
+			btn_difficulty.text = "Difficulty: Hardcore (+35% Dmg & Drain)"
+		_:
+			btn_difficulty.text = "Difficulty: Survivor (Balanced)"
+
+
+func _on_difficulty_pressed() -> void:
+	AudioManager.play_named_sfx("ui_click")
+	var idx := DIFFICULTIES.find(GameManager.difficulty_mode)
+	GameManager.difficulty_mode = DIFFICULTIES[(idx + 1) % DIFFICULTIES.size()]
+	_sync_difficulty_button()
+
+
+func _spawn_menu_embers() -> void:
+	var embers := CPUParticles2D.new()
+	embers.position = Vector2(920, 620)
+	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	embers.emission_rect_extents = Vector2(560, 80)
+	embers.amount = 34
+	embers.lifetime = 4.6
+	embers.preprocess = 2.5
+	embers.direction = Vector2(-0.25, -1.0).normalized()
+	embers.spread = 22.0
+	embers.gravity = Vector2(0, -10)
+	embers.initial_velocity_min = 18.0
+	embers.initial_velocity_max = 44.0
+	embers.scale_amount_min = 2.0
+	embers.scale_amount_max = 4.0
+	embers.color = Color(0.96, 0.66, 0.28, 0.72)
+	add_child(embers)
+
+
 func _on_new_game_pressed() -> void:
 	AudioManager.play_named_sfx("ui_click")
 	GameManager.should_load_save_on_start = false
@@ -78,5 +120,5 @@ func _on_settings_pressed() -> void:
 
 
 func _on_quit_pressed() -> void:
-	AudioManager.play_named_sfx("ui_click")
+	AudioManager.shutdown_audio()
 	get_tree().quit()

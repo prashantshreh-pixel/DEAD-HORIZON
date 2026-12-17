@@ -33,6 +33,8 @@ func _ready() -> void:
 	_apply_bus_volumes()
 	if not TimeManager.phase_changed.is_connected(_on_phase_changed):
 		TimeManager.phase_changed.connect(_on_phase_changed)
+	if not GameManager.weather_changed.is_connected(_on_weather_changed):
+		GameManager.weather_changed.connect(_on_weather_changed)
 
 
 func _notification(what: int) -> void:
@@ -144,8 +146,11 @@ func play_sfx_at(stream: AudioStream, world_pos: Vector2, volume_db: float = 0.0
 
 
 func start_world_ambience() -> void:
-	var target := "night_ambience" if TimeManager.is_night() else "day_wind"
-	play_named_ambience(target)
+	if GameManager.current_weather == "Rain" or GameManager.current_weather == "Storm":
+		play_named_ambience("rain_loop")
+	else:
+		var target := "night_ambience" if TimeManager.is_night() else "day_wind"
+		play_named_ambience(target)
 
 
 func play_named_ambience(ambience_name: String) -> void:
@@ -200,10 +205,19 @@ func _on_ambience_finished() -> void:
 func _on_phase_changed(new_phase: TimeManager.DayPhase) -> void:
 	if _active_ambience_name.is_empty():
 		return
+	if GameManager.current_weather == "Rain" or GameManager.current_weather == "Storm":
+		play_named_ambience("rain_loop")
+		return
 	if new_phase == TimeManager.DayPhase.NIGHT:
 		play_named_ambience("night_ambience")
 	else:
 		play_named_ambience("day_wind")
+
+
+func _on_weather_changed(_new_weather: String) -> void:
+	if _active_ambience_name.is_empty():
+		return
+	start_world_ambience()
 
 
 func _save_settings() -> void:
@@ -232,6 +246,8 @@ func _load_settings() -> void:
 func _exit_tree() -> void:
 	if TimeManager != null and TimeManager.phase_changed.is_connected(_on_phase_changed):
 		TimeManager.phase_changed.disconnect(_on_phase_changed)
+	if GameManager != null and GameManager.weather_changed.is_connected(_on_weather_changed):
+		GameManager.weather_changed.disconnect(_on_weather_changed)
 	shutdown_audio()
 	_global_players.clear()
 	_spatial_players.clear()

@@ -171,6 +171,69 @@ func _run_suite() -> void:
 	_assert_ok(GameManager.completed_ending_id == "rebuild", "16. Finale Multiple Endings modal records chosen ending")
 	end_ui.call("close_finale")
 
+	# 18. Milestone 9 Living World & Premium Visuals Verification
+	# 18a. Audio library includes new Milestone 9 SFX + rain ambience
+	_assert_ok(AudioManager._sfx_library.size() >= 23 and AudioManager._ambience_library.size() >= 3, "18a. Milestone 9 expanded audio library loaded (24 SFX + 3 ambience)")
+
+	# 18b. Campfire Cooking & Warmth restoration
+	InventoryManager.add_item("wild_berries", 2)
+	InventoryManager.add_item("water_bottle", 1)
+	var stew_rec: CraftingRecipe = InventoryManager.recipe_registry.get("hot_stew_recipe", null) as CraftingRecipe
+	_assert_ok(cs.craft_recipe(stew_rec, ["Campfire"]), "18b. Campfire cooked Hot Stew atomically")
+	br_world.player.stats.temperature = 30.0
+	br_world.player.stats.consume_item(InventoryManager.get_item_data("hot_stew"))
+	_assert_ok(br_world.player.stats.temperature > 60.0, "18c. Hot Stew restored body warmth (30 -> %.0f)" % br_world.player.stats.temperature)
+
+	# 18d. Stealth Crouch toggles cleanly & reduces zombie sight
+	br_world.player.toggle_crouch()
+	_assert_ok(GameManager.is_player_crouching, "18d. Stealth Crouch toggled ON")
+	br_world.player.toggle_crouch()
+
+	# 18e. New tactical weapons & tools registered (Crossbow, Shotgun, Crowbar, Lockpick, Flare, Repair Kit)
+	var xbow := InventoryManager.get_item_data("crossbow")
+	var shg := InventoryManager.get_item_data("shotgun")
+	_assert_ok(xbow != null and xbow.gunshot_noise_radius < 100.0 and shg != null and shg.pellet_count == 5, "18e. Silent Crossbow & 5-pellet Shotgun configured cleanly")
+
+	# 18f. New Defense & Safehouse Structures load cleanly (Spike Trap, Garden Plot, Watchtower)
+	for m9_sid in ["spike_trap", "garden_plot", "watchtower"]:
+		var m9_sd: StructureData = main.get_node("BuildingSystem").structure_registry.get(m9_sid, null) as StructureData
+		_assert_ok(m9_sd != null and ResourceLoader.load(m9_sd.scene_path) != null, "18f. Structure verified: %s" % m9_sid)
+
+	# 18g. Organic Survivor Skills XP & Level-Up
+	br_world.player.stats.add_skill_xp("combat", 120.0)
+	_assert_ok(br_world.player.stats.get_skill_level("combat") >= 2, "18g. Survivor Skill progression leveled Combat -> Lv.%d" % br_world.player.stats.get_skill_level("combat"))
+
+	# 18h. Blood Moon Horde triggers & cleans up cleanly
+	var hm: HordeManager = main.get_node("HordeManager") as HordeManager
+	hm.trigger_horde()
+	_assert_ok(GameManager.horde_active and hm.wave_number == 1, "18h. Blood Moon Horde Wave 1 triggered cleanly")
+	hm.stop_horde()
+
+	# 18i. NPC Barter Traders & Wildlife present in regions
+	main.call("_load_region", "03_ashford_city", "default", false)
+	await get_tree().process_frame
+	var ash_w: WorldManager = main.get("_active_world") as WorldManager
+	var elena := ash_w.get_node_or_null("NavigationRegion2D/YSortEntities/Resources/MedicElena/InteractZone")
+	_assert_ok(elena is NPCSurvivor and (elena as NPCSurvivor).get_trade_offers().size() >= 4, "18i. Ashford Medic NPC Trader (Dr. Elena Vance) ready")
+
+	main.call("_load_region", "02_whispering_woods", "default", false)
+	await get_tree().process_frame
+	var ww_w: WorldManager = main.get("_active_world") as WorldManager
+	var deer := ww_w.get_node_or_null("NavigationRegion2D/YSortEntities/Enemies/ForestDeer01")
+	_assert_ok(deer is WildlifeDeer, "18j. Whispering Woods Wildlife Deer active")
+
+	# 18k. Locked Vault unlocks silently with Lockpick
+	main.call("_load_region", "01_greenfield_village", "default", false)
+	await get_tree().process_frame
+	var gf_w: WorldManager = main.get("_active_world") as WorldManager
+	var vault := gf_w.get_node_or_null("NavigationRegion2D/YSortEntities/Resources/VillageSecurityVault/InteractZone") as LockedVault
+	InventoryManager.add_item("lockpick", 1)
+	if vault != null:
+		vault._on_interact(gf_w.player)
+	_assert_ok(vault != null and not vault.is_locked, "18k. Locked Security Vault picked silently with Lockpick")
+	var sf_rad := gf_w.get_node_or_null("NavigationRegion2D/YSortEntities/Resources/SafehouseRadio/InteractZone")
+	_assert_ok(sf_rad is SafehouseRadio, "18l. Greenfield Safehouse Shortwave Radio ready")
+
 	# 17. Optimization & Memory Leak Stress Verification
 	var cached_w := InventoryManager.get_current_weight()
 	var exact_w := InventoryManager.recalculate_weight()
@@ -187,9 +250,10 @@ func _run_suite() -> void:
 
 	# Cleanup QA test slot so user save slot stays pristine
 	SaveManager.delete_save(TEST_SLOT)
-	AudioManager.stop_ambience()
+	AudioManager.shutdown_audio()
 	main.queue_free()
 	await get_tree().process_frame
+	await get_tree().create_timer(0.05).timeout
 
 	if _failures.is_empty():
 		print("=== ALL MVP QA CHECKS PASSED (0 FAILURES) ===")

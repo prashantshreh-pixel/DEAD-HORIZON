@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ashford_city_manager.gd" id="1_mgr"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -13,6 +13,9 @@
 [ext_resource type="Resource" path="res://resources/enemies/walker.tres" id="11_walker"]
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="12_runner"]
 [ext_resource type="Resource" path="res://resources/enemies/crawler.tres" id="13_crawler"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/npc_survivor.tscn" id="14_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_medic.png" id="15_medic_tex"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/locked_vault.tscn" id="16_vault"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -178,3 +181,21 @@ position = Vector2(-420, 80)
 [editable path="NavigationRegion2D/YSortEntities/Resources/HospitalLog"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToWoods"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToIronworks"]
+
+[node name="MedicElena" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("14_npc")]
+position = Vector2(-150, -140)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/MedicElena" index="2"]
+npc_id = "npc_elena"
+npc_name = "Dr. Elena Vance"
+npc_role = "Ashford Field Medic"
+greeting_text = "I salvaged what antibiotics I could from the hospital wing. Bring me food, water, or timber and I will keep you alive."
+trader_preset = "Medic"
+sprite_texture = ExtResource("15_medic_tex")
+
+[node name="PharmacyVault" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("16_vault")]
+position = Vector2(195, -120)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/PharmacyVault" index="2"]
+entity_id = "ashford_pharmacy_vault"
+container_label = "Hospital Pharmacy Vault"

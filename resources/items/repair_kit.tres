@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/items/repair_kit.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+icon = ExtResource("2_icon")
+item_id = "repair_kit"
+display_name = "Field Repair Kit"
+description = "Use to restore +50% durability to your currently equipped Main Hand weapon or tool."
+max_stack = 6
+weight = 0.8
+category = "Tool"
+is_consumable = true
+is_repair_kit = true

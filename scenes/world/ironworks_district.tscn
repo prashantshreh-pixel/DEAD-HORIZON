@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ironworks_manager.gd" id="1_mgr"]
 [ext_resource type="TileSet" path="res://resources/tilesets/greenfield_tileset.tres" id="2_tileset"]
@@ -12,6 +12,8 @@
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="10_brute"]
 [ext_resource type="Resource" path="res://resources/enemies/walker.tres" id="11_walker"]
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="12_runner"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/npc_survivor.tscn" id="13_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_mechanic.png" id="14_mech_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
 size = Vector2(1320, 24)
@@ -165,3 +167,14 @@ position = Vector2(-420, 80)
 [editable path="NavigationRegion2D/YSortEntities/Resources/EvacRecord"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToAshford"]
 [editable path="NavigationRegion2D/YSortEntities/Resources/PortalToBlackridge"]
+
+[node name="MechanicMarcus" parent="NavigationRegion2D/YSortEntities/Resources" instance=ExtResource("13_npc")]
+position = Vector2(-155, -135)
+
+[node name="InteractZone" parent="NavigationRegion2D/YSortEntities/Resources/MechanicMarcus" index="2"]
+npc_id = "npc_marcus"
+npc_name = "Marcus Cole"
+npc_role = "Ironworks Mechanic"
+greeting_text = "Brutes are hammering the east gate. Trade me scrap or electronics and I'll set you up with a Shotgun, Crossbow, or Crowbar."
+trader_preset = "Mechanic"
+sprite_texture = ExtResource("14_mech_tex")

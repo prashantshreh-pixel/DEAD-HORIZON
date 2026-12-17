@@ -106,6 +106,8 @@ func _try_melee_attack() -> void:
 		_try_ranged_attack(weapon)
 		return
 	var dmg := weapon.melee_damage if (weapon != null and weapon.melee_damage > 0.0) else UNARMED_DAMAGE
+	var combat_lvl := player.stats.get_skill_level("combat") if player.stats != null else 1
+	dmg *= (1.0 + float(combat_lvl - 1) * 0.08)
 	var reach := weapon.attack_range if (weapon != null and weapon.attack_range > 0.0) else UNARMED_RANGE
 	var stam_cost := weapon.attack_stamina_cost if (weapon != null and weapon.attack_stamina_cost > 0.0) else UNARMED_STAMINA
 	var weapon_name := weapon.display_name if weapon != null else "Unarmed Shove"
@@ -149,8 +151,24 @@ func _try_melee_attack() -> void:
 		var dir_to := to_enemy.normalized() if dist_sq > 0.01 else aim_dir
 		if dist_sq > 400.0 and dir_to.dot(aim_dir) < 0.12:
 			continue
-		zombie.take_damage(dmg, dir_to * kb_force, player)
+		var final_dmg := dmg
+		var is_ambush := GameManager.is_player_crouching and zombie.ai != null and (zombie.ai.current_state == ZombieAI.State.IDLE or zombie.ai.current_state == ZombieAI.State.SUSPICIOUS)
+		if is_ambush:
+			final_dmg *= 2.2
+			CombatSystem.spawn_floating_text(zombie, zombie.global_position + Vector2(0, -18), "AMBUSH!", Color("#EBB258"))
+		zombie.take_damage(final_dmg, dir_to * kb_force, player)
+		if player.stats != null:
+			player.stats.add_skill_xp("combat", 16.0 if zombie.is_dead else 8.0)
 		hit_any = true
+
+	# Also allow melee hunting of Wildlife Deer
+	for w_node in get_tree().get_nodes_in_group("wildlife"):
+		if not is_instance_valid(w_node) or not w_node.has_method("take_damage"):
+			continue
+		var to_w: Vector2 = (w_node as Node2D).global_position - player.global_position
+		if to_w.length_squared() <= max_reach_sq:
+			w_node.call("take_damage", dmg, player)
+			hit_any = true
 
 	if hit_any:
 		AudioManager.play_named_sfx("melee_hit", -3.0, 0.1)
@@ -222,44 +240,87 @@ func _try_ranged_attack(weapon: ItemData) -> void:
 		player.sprite.flip_h = aim_dir.x < 0.0
 
 	var muzzle_pos := player.global_position + Vector2(0, -24) + aim_dir * 14.0
-	var end_pos := muzzle_pos + aim_dir * weapon.ranged_range
-
-	# Check wall occlusion first (layer 1 | 7 = 65)
 	var space := get_world_2d().direct_space_state
-	if space != null:
-		var wall_query := PhysicsRayQueryParameters2D.create(muzzle_pos, end_pos, 65)
-		var wall_hit := space.intersect_ray(wall_query)
-		if not wall_hit.is_empty():
-			end_pos = wall_hit["position"]
+	var combat_lvl := player.stats.get_skill_level("combat") if player.stats != null else 1
+	var base_dmg := weapon.ranged_damage * (1.0 + float(combat_lvl - 1) * 0.08)
+	var pellets := maxi(1, weapon.pellet_count)
+	var spread_rad := deg_to_rad(weapon.spread_degrees)
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	var wildlife := get_tree().get_nodes_in_group("wildlife")
 
-	# Find closest living infected along bullet ray
-	var max_dist := muzzle_pos.distance_to(end_pos)
-	var best_zombie: ZombieController = null
-	var best_proj: float = max_dist
-	for node in get_tree().get_nodes_in_group("enemies"):
-		if not (node is ZombieController):
-			continue
-		var z := node as ZombieController
-		if z.is_dead:
-			continue
-		var z_center := z.global_position + Vector2(0, -24)
-		var to_z := z_center - muzzle_pos
-		var proj := to_z.dot(aim_dir)
-		if proj < 0.0 or proj > best_proj:
-			continue
-		var perp_sq := (to_z - aim_dir * proj).length_squared()
-		if perp_sq <= 484.0:
-			best_proj = proj
-			best_zombie = z
+	for p_idx in range(pellets):
+		var angle_off := 0.0
+		if pellets > 1:
+			var frac := (float(p_idx) / float(pellets - 1)) - 0.5
+			angle_off = frac * spread_rad + randf_range(-0.04, 0.04)
+		var ray_dir := aim_dir.rotated(angle_off)
+		var end_pos := muzzle_pos + ray_dir * weapon.ranged_range
 
-	if best_zombie != null:
-		end_pos = best_zombie.global_position + Vector2(0, -24)
-		best_zombie.take_damage(weapon.ranged_damage, aim_dir * 235.0, player)
+		if space != null:
+			var wall_query := PhysicsRayQueryParameters2D.create(muzzle_pos, end_pos, 65)
+			var wall_hit := space.intersect_ray(wall_query)
+			if not wall_hit.is_empty():
+				end_pos = wall_hit["position"]
 
-	_spawn_bullet_tracer(muzzle_pos, end_pos)
-	AudioManager.play_named_sfx("gunshot", -1.0, 0.06)
-	player.shake_camera(6.5)
-	GameManager.emit_noise(player.global_position, weapon.gunshot_noise_radius, "gunshot")
+		var max_dist := muzzle_pos.distance_to(end_pos)
+		var best_zombie: ZombieController = null
+		var best_wildlife: Node2D = null
+		var best_proj: float = max_dist
+
+		for node in enemies:
+			if not (node is ZombieController):
+				continue
+			var z := node as ZombieController
+			if z.is_dead:
+				continue
+			var z_center := z.global_position + Vector2(0, -24)
+			var to_z := z_center - muzzle_pos
+			var proj := to_z.dot(ray_dir)
+			if proj < 0.0 or proj > best_proj:
+				continue
+			if (to_z - ray_dir * proj).length_squared() <= 520.0:
+				best_proj = proj
+				best_zombie = z
+				best_wildlife = null
+
+		for w_node in wildlife:
+			if not is_instance_valid(w_node) or not (w_node is Node2D):
+				continue
+			var wn := w_node as Node2D
+			var w_center := wn.global_position + Vector2(0, -18)
+			var to_w := w_center - muzzle_pos
+			var proj := to_w.dot(ray_dir)
+			if proj < 0.0 or proj > best_proj:
+				continue
+			if (to_w - ray_dir * proj).length_squared() <= 520.0:
+				best_proj = proj
+				best_wildlife = wn
+				best_zombie = null
+
+		if best_zombie != null:
+			end_pos = best_zombie.global_position + Vector2(0, -24)
+			var hit_dmg := base_dmg
+			if GameManager.is_player_crouching and best_zombie.ai != null and (best_zombie.ai.current_state == ZombieAI.State.IDLE or best_zombie.ai.current_state == ZombieAI.State.SUSPICIOUS):
+				hit_dmg *= 1.85
+				CombatSystem.spawn_floating_text(best_zombie, best_zombie.global_position + Vector2(0, -18), "SNIPE!", Color("#EBB258"))
+			best_zombie.take_damage(hit_dmg, ray_dir * (260.0 if pellets > 1 else 210.0), player)
+			if player.stats != null:
+				player.stats.add_skill_xp("combat", 14.0 if best_zombie.is_dead else 6.0)
+			if weapon.bolt_recovery_chance > 0.0 and randf() <= weapon.bolt_recovery_chance:
+				get_tree().call_group("world_manager", "spawn_item_pickup", weapon.ammo_item_id, 1, -1, best_zombie.global_position)
+		elif best_wildlife != null and best_wildlife.has_method("take_damage"):
+			end_pos = best_wildlife.global_position + Vector2(0, -18)
+			best_wildlife.call("take_damage", base_dmg, player)
+			if weapon.bolt_recovery_chance > 0.0 and randf() <= weapon.bolt_recovery_chance:
+				get_tree().call_group("world_manager", "spawn_item_pickup", weapon.ammo_item_id, 1, -1, best_wildlife.global_position)
+
+		_spawn_bullet_tracer(muzzle_pos, end_pos)
+
+	var sfx_cue := weapon.ranged_sfx if not weapon.ranged_sfx.is_empty() else "gunshot"
+	AudioManager.play_named_sfx(sfx_cue, -1.0, 0.06)
+	player.shake_camera(9.0 if pellets > 1 else (3.0 if weapon.gunshot_noise_radius < 120.0 else 6.5))
+	var n_tag := "crossbow" if weapon.gunshot_noise_radius < 120.0 else "gunshot"
+	GameManager.emit_noise(player.global_position, weapon.gunshot_noise_radius, n_tag)
 	InventoryManager.damage_equipped_weapon(1)
 	melee_swung.emit(weapon.display_name)
 
